@@ -20793,10 +20793,19 @@ async function newsletterSubmit() {
 #medbi-ai-head strong{font-size:16px;display:block}#medbi-ai-head small{opacity:.78;font-size:11px}
 #medbi-ai-clear{margin-left:auto;border:1px solid #ffffff55;background:transparent;color:white;border-radius:8px;padding:7px 10px;font-size:12px}
 #medbi-ai-messages{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px;max-width:850px;width:100%;margin:0 auto;box-sizing:border-box}
-.medbi-ai-msg{max-width:88%;padding:12px 14px;border-radius:14px;line-height:1.55;font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}
+.medbi-ai-msg{max-width:94%;padding:14px 16px;border-radius:14px;line-height:1.6;font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere;box-sizing:border-box}
 .medbi-ai-msg.user{align-self:flex-end;background:#dcefe5;border-bottom-right-radius:4px}
-.medbi-ai-msg.bot{align-self:flex-start;background:#fff;border:1px solid #e2e9e4;border-bottom-left-radius:4px;box-shadow:0 1px 3px #00008}
-.medbi-ai-msg.bot strong{font-weight:750}.medbi-ai-msg.bot h3{font-size:15px;margin:10px 0 5px}.medbi-ai-msg.bot ul{padding-left:20px;margin:5px 0}
+.medbi-ai-msg.bot{align-self:flex-start;background:#fff;border:1px solid #e2e9e4;border-bottom-left-radius:4px;box-shadow:0 1px 3px #00008;white-space:normal}
+.medbi-ai-msg.bot strong{font-weight:750;color:#203541}
+.medbi-ai-msg.bot h2,.medbi-ai-msg.bot h3,.medbi-ai-msg.bot h4{line-height:1.35;color:#17384a;margin:16px 0 8px}
+.medbi-ai-msg.bot h2{font-size:18px}.medbi-ai-msg.bot h3{font-size:16px}.medbi-ai-msg.bot h4{font-size:14px}
+.medbi-ai-msg.bot p{margin:7px 0 12px}.medbi-ai-msg.bot ul,.medbi-ai-msg.bot ol{padding-left:23px;margin:7px 0 13px}
+.medbi-ai-msg.bot li{padding-left:3px;margin:4px 0}.medbi-ai-msg.bot hr{border:0;border-top:1px solid #e1e8e4;margin:14px 0}
+.medbi-ai-table-wrap{width:100%;overflow-x:auto;margin:10px 0 14px;border:1px solid #e1e8e4;border-radius:8px}
+.medbi-ai-msg.bot table{border-collapse:collapse;width:100%;min-width:420px;font-size:13px;line-height:1.45;background:#fff}
+.medbi-ai-msg.bot th,.medbi-ai-msg.bot td{border:1px solid #e1e8e4;padding:8px 9px;text-align:left;vertical-align:top}
+.medbi-ai-msg.bot th{background:#eef5f1;font-weight:700}.medbi-ai-msg.bot code{background:#f1f4f2;padding:1px 4px;border-radius:4px}
+.medbi-ai-truncation{margin-top:12px;padding:9px 11px;border-radius:8px;background:#fff5df;color:#755314;font-size:12px;line-height:1.45}
 #medbi-ai-compose{padding:12px max(14px,calc((100% - 820px)/2));padding-bottom:max(14px,env(safe-area-inset-bottom));background:#fff;border-top:1px solid #e3e9e4;display:flex;gap:8px;align-items:flex-end}
 #medbi-ai-question{flex:1;min-height:44px;max-height:120px;resize:vertical;border:1px solid #d5dfd8;border-radius:12px;padding:12px;font:inherit;font-size:14px;outline:none}
 #medbi-ai-question:focus{border-color:#26966b;box-shadow:0 0 0 2px #26966b22}
@@ -20834,13 +20843,49 @@ async function newsletterSubmit() {
     const ranked=diseases.map(d=>{const parts=[];flatten(d.content,parts);const title=(d.name?.[currentLang]||d.name?.pt||'');const text=(title+' '+(d.short?.[currentLang]||'')+' '+parts.join(' ')).slice(0,30000);const norm=text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');let score=0;for(const w of words){if(norm.includes(w))score+=w.length>6?3:1;}if(norm.includes(question.toLowerCase()))score+=8;return {title,content:parts.join('\n').slice(0,8500),score};}).filter(x=>x.score>0).sort((a,b)=>b.score-a.score).slice(0,4);
     return ranked.map(x=>({title:x.title,content:x.content}));
   }
-  function safeMarkdown(text){const esc=String(text).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');return esc.split('\n').map(line=>{let x=line.replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/^###\s+(.+)$/,'<h3>$1</h3>').replace(/^##\s+(.+)$/,'<h3>$1</h3>');if(/^[-*]\s+/.test(x))return '<div>• '+x.replace(/^[-*]\s+/,'')+'</div>';if(/^\d+\.\s+/.test(x))return '<div>'+x+'</div>';return x;}).join('<br>');}
+  function safeMarkdown(input){
+    // Aceita quebras <br> vindas como texto, mas nunca injeta HTML arbitrário.
+    const source=String(input??'').replace(/<br\s*\/?>/gi,'\n').replace(/\r\n?/g,'\n');
+    const escapeHtml=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+    const inline=s=>escapeHtml(s)
+      .replace(/`([^`]+)`/g,'<code>$1</code>')
+      .replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>')
+      .replace(/__(.+?)__/g,'<strong>$1</strong>')
+      .replace(/(^|[^*])\*([^*\n]+)\*(?!\*)/g,'$1<em>$2</em>');
+    const lines=source.split('\n');
+    const out=[]; let paragraph=[]; let listType=null; let listItems=[];
+    const flushParagraph=()=>{if(paragraph.length){out.push('<p>'+paragraph.map(inline).join('<br>')+'</p>');paragraph=[];}};
+    const flushList=()=>{if(listType&&listItems.length){const tag=listType==='ol'?'ol':'ul';out.push('<'+tag+'>'+listItems.map(x=>'<li>'+inline(x)+'</li>').join('')+'</'+tag+'>');}listType=null;listItems=[];};
+    const cells=line=>line.trim().replace(/^\|/,'').replace(/\|$/,'').split('|').map(x=>x.trim());
+    const isTableRule=line=>/^\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)+\|?$/.test(line.trim());
+    for(let i=0;i<lines.length;i++){
+      const raw=lines[i], t=raw.trim();
+      if(!t){flushParagraph();flushList();continue;}
+      if(/^\|.*\|$/.test(t)&&i+1<lines.length&&isTableRule(lines[i+1])){
+        flushParagraph();flushList(); const headers=cells(t); i+=2; const rows=[];
+        while(i<lines.length&&/^\|.*\|$/.test(lines[i].trim())){rows.push(cells(lines[i]));i++;}
+        i--;
+        const head='<thead><tr>'+headers.map(c=>'<th>'+inline(c)+'</th>').join('')+'</tr></thead>';
+        const body='<tbody>'+rows.map(row=>'<tr>'+headers.map((_,j)=>'<td>'+inline(row[j]||'')+'</td>').join('')+'</tr>').join('')+'</tbody>';
+        out.push('<div class="medbi-ai-table-wrap"><table>'+head+body+'</table></div>');continue;
+      }
+      if(/^\s*---+\s*$/.test(t)||/^\s*\*\*\*+\s*$/.test(t)){flushParagraph();flushList();out.push('<hr>');continue;}
+      const heading=t.match(/^(#{1,4})\s+(.+)$/);
+      if(heading){flushParagraph();flushList();const level=Math.min(heading[1].length+1,4);out.push('<h'+level+'>'+inline(heading[2])+'</h'+level+'>');continue;}
+      const bullet=t.match(/^[-*+]\s+(.+)$/);
+      const numbered=t.match(/^\d+[.)]\s+(.+)$/);
+      if(bullet||numbered){flushParagraph();const type=numbered?'ol':'ul';if(listType&&listType!==type)flushList();listType=type;listItems.push((bullet||numbered)[1]);continue;}
+      flushList();paragraph.push(t);
+    }
+    flushParagraph();flushList();
+    return out.join('');
+  }
   function addMessage(role,text){const welcome=$('medbi-ai-welcome');if(welcome)welcome.remove();const el=document.createElement('div');el.className='medbi-ai-msg '+(role==='user'?'user':'bot');el.textContent=text;$('medbi-ai-messages').appendChild(el);$('medbi-ai-messages').scrollTop=$('medbi-ai-messages').scrollHeight;return el;}
   window.openMedbiAI=function(){try{closeMenu();}catch(e){} $('medbi-ai-overlay').classList.add('active');$('medbi-ai-question').focus();document.body.style.overflow='hidden';};
   window.closeMedbiAI=function(){$('medbi-ai-overlay').classList.remove('active');document.body.style.overflow='';};
   window.clearMedbiAI=function(){aiHistory=[];$('medbi-ai-messages').innerHTML='<div id="medbi-ai-welcome"><div class="mark">🩺</div><h2>Como posso ajudar?</h2><p>Faça perguntas sobre as doenças e os temas presentes neste aplicativo. O MEDBI IA procura primeiro o conteúdo disponível e organiza a explicação com palavras próprias.</p></div>';};
   window.sendMedbiAI=async function(){if(aiBusy)return;const box=$('medbi-ai-question');const question=box.value.trim();if(!question)return;box.value='';aiBusy=true;$('medbi-ai-send').disabled=true;addMessage('user',question);const pending=addMessage('bot',currentLang==='es'?'Buscando en el contenido de la aplicación y preparando la respuesta…':'A procurar no conteúdo do aplicativo e a preparar a resposta…');
-    const context=knowledgeSearch(question);try{const response=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question,context,history:aiHistory,language:currentLang})});const data=await response.json();if(!response.ok)throw new Error(data.error||'Não foi possível obter resposta.');pending.innerHTML=safeMarkdown(data.answer);aiHistory.push({role:'user',content:question},{role:'assistant',content:data.answer});aiHistory=aiHistory.slice(-8);}catch(err){pending.textContent=err.message||'Falha de ligação. Verifique a internet e tente novamente.';}finally{aiBusy=false;$('medbi-ai-send').disabled=false;$('medbi-ai-messages').scrollTop=$('medbi-ai-messages').scrollHeight;}};
+    const context=knowledgeSearch(question);try{const response=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question,context,history:aiHistory,language:currentLang})});const data=await response.json();if(!response.ok)throw new Error(data.error||'Não foi possível obter resposta.');pending.innerHTML=safeMarkdown(data.answer);if(data.incomplete){const note=document.createElement('div');note.className='medbi-ai-truncation';note.textContent=currentLang==='es'?'La respuesta pudo quedar incompleta por el límite de generación. Escribe «Continúa» para seguir.':'A resposta pode ter ficado incompleta devido ao limite de geração. Escreve «Continua» para prosseguir.';pending.appendChild(note);}aiHistory.push({role:'user',content:question},{role:'assistant',content:data.answer});aiHistory=aiHistory.slice(-8);}catch(err){pending.textContent=err.message||'Falha de ligação. Verifique a internet e tente novamente.';}finally{aiBusy=false;$('medbi-ai-send').disabled=false;$('medbi-ai-messages').scrollTop=$('medbi-ai-messages').scrollHeight;}};
   $('medbi-ai-question').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();window.sendMedbiAI();}});
   window.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('medbi-ai-overlay').classList.contains('active'))window.closeMedbiAI();});
 })();
