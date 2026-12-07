@@ -21089,13 +21089,29 @@ async function newsletterSubmit() {
           : 'Esta informação não foi encontrada na base médica do MEDBI. Experimenta perguntar pelo nome de uma doença, escala ou critério incluído no aplicativo.';
         return;
       }
-      const response=await fetch('/api/chat',{
+      // O HTML é incorporado no APK; por isso, a rota não pode ser relativa.
+      // Usa sempre o endpoint público da API alojada na Vercel.
+      const MEDBI_AI_API_URL='https://po-medbi-mi.vercel.app/api/chat';
+      const response=await fetch(MEDBI_AI_API_URL,{
         method:'POST',
-        headers:{'Content-Type':'application/json'},
+        headers:{'Content-Type':'application/json','Accept':'application/json'},
         body:JSON.stringify({question,context,history:aiHistory,language:currentLang})
       });
-      const data=await response.json();
-      if(!response.ok)throw new Error(data.error||'Não foi possível obter resposta.');
+
+      // Lê primeiro como texto para identificar respostas HTML, erros de proxy
+      // ou páginas de erro da Vercel sem produzir apenas "Unexpected token '<'".
+      const responseText=await response.text();
+      let data;
+      try{
+        data=JSON.parse(responseText);
+      }catch(parseError){
+        const preview=responseText.replace(/\s+/g,' ').slice(0,180);
+        if(responseText.trim().startsWith('<')){
+          throw new Error('O servidor devolveu uma página HTML em vez de JSON. Verifica se /api/chat está publicado na Vercel e se o endpoint está correto.');
+        }
+        throw new Error('Resposta inválida do servidor (não é JSON). '+preview);
+      }
+      if(!response.ok)throw new Error((data&&data.error)||('Erro HTTP '+response.status+' ao contactar a API.'));
       if(typeof data.answer!=='string'||!data.answer.trim())throw new Error('A IA não devolveu uma resposta válida.');
       pending.innerHTML=safeMarkdown(data.answer);
       if(data.incomplete){
