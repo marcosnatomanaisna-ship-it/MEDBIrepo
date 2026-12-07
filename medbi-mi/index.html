@@ -20847,70 +20847,86 @@ async function newsletterSubmit() {
     const stopWords = new Set([
       'que','qual','quais','como','quando','onde','porque','para','com','sem',
       'uma','uns','umas','dos','das','nos','nas','por','sobre','entre','the',
-      'and','for','with','what','how','los','las','del','una','uno','es','de'
+      'and','for','with','what','how','los','las','del','una','uno','es','de',
+      'do','da','e','a','o','as','os'
     ]);
+
     const query = normalizeSearch(question);
     const words = [...new Set(query.split(' ').filter(w => w.length >= 3 && !stopWords.has(w)))];
-    if (!words.length) return [];
+    if (!query || !words.length) return [];
 
     const candidates = [];
+
+    // Percorre todos os campos das doenças, incluindo títulos e conteúdos.
     if (typeof diseases !== 'undefined' && Array.isArray(diseases)) {
       diseases.forEach(d => {
         const parts = [];
-        flatten(d.content, parts);
-        flatten(d.short, parts);
-        const title = d.name?.[currentLang] || d.name?.pt || 'Conteúdo médico';
-        candidates.push({ title, content: parts.join('\n'), source: 'doença' });
+        flatten(d, parts);
+        const title = d.name?.[currentLang] || d.name?.pt || d.name?.es || d.id || 'Conteúdo médico';
+        candidates.push({
+          title: String(title),
+          content: [...new Set(parts)].join('\n'),
+          source: 'doença'
+        });
       });
     }
 
-    // As escalas e os critérios do MEDBI estão na variável calculators.
+    // Percorre o objeto completo de cada escala/critério, não apenas alguns campos.
     if (typeof calculators !== 'undefined' && Array.isArray(calculators)) {
       calculators.forEach(c => {
         const parts = [];
-        flatten(c.desc, parts);
-        flatten(c.concept, parts);
-        flatten(c.formula, parts);
-        flatten(c.formulaNote, parts);
-        flatten(c.fields, parts);
-        flatten(c.name, parts);
-        const title = c.name?.[currentLang] || c.name?.pt || 'Escala ou critério';
-        candidates.push({ title, content: parts.join('\n'), source: 'escala ou critério' });
+        flatten(c, parts);
+        const title = c.name?.[currentLang] || c.name?.pt || c.name?.es || c.id || 'Escala ou critério';
+        candidates.push({
+          title: String(title),
+          content: [...new Set(parts)].join('\n'),
+          source: 'escala ou critério'
+        });
       });
     }
 
     const ranked = candidates.map(item => {
       const title = normalizeSearch(item.title);
       const body = normalizeSearch(item.content);
-      const titleWords = title.split(' ');
-      const bodyWords = body.split(' ');
+      const titleWords = title.split(' ').filter(Boolean);
+      const bodyWords = body.split(' ').filter(Boolean);
+
       let titleHits = 0;
       let bodyHits = 0;
       const matched = [];
+
       words.forEach(word => {
-        const foundTitle = titleWords.some(w => w === word || (word.length >= 5 && w.startsWith(word.slice(0, 5))));
-        const foundBody = bodyWords.some(w => w === word || (word.length >= 5 && w.startsWith(word.slice(0, 5))));
-        if (foundTitle || foundBody) {
+        const titleMatch = titleWords.some(w => w === word || (word.length >= 5 && w.startsWith(word.slice(0, 5))));
+        const bodyMatch = bodyWords.some(w => w === word || (word.length >= 5 && w.startsWith(word.slice(0, 5))));
+        if (titleMatch || bodyMatch) {
           matched.push(word);
-          if (foundTitle) titleHits++;
-          if (foundBody) bodyHits++;
+          if (titleMatch) titleHits++;
+          if (bodyMatch) bodyHits++;
         }
       });
-      const score = titleHits * 5 + bodyHits;
+
+      // Correspondência exata do nome/título tem prioridade muito elevada.
+      const exactPhrase = title.includes(query) || query.includes(title);
+      const score = (exactPhrase ? 1000 : 0) + titleHits * 20 + bodyHits;
+
       return {
         title: item.title,
         content: String(item.content || '').slice(0, 8500),
         source: item.source,
         score,
         matched: matched.length,
-        ratio: matched.length / words.length
+        ratio: matched.length / words.length,
+        exactPhrase
       };
     });
 
-    // Não enviar ao modelo documentos que apenas coincidem numa palavra vaga.
-    const minimum = words.length === 1 ? 1 : Math.max(1, Math.ceil(words.length * 0.5));
+    // Uma correspondência exata no título basta; nos restantes casos exige
+    // correspondência de pelo menos metade dos termos pesquisados.
     return ranked
-      .filter(x => x.matched >= minimum && x.ratio >= 0.5 && x.content.trim())
+      .filter(x =>
+        x.content.trim() &&
+        (x.exactPhrase || (x.matched >= Math.max(1, Math.ceil(words.length * 0.5)) && x.ratio >= 0.5))
+      )
       .sort((a, b) => b.score - a.score)
       .slice(0, 4)
       .map(({ title, content, source }) => ({ title, content, source }));
