@@ -20786,41 +20786,46 @@ async function newsletterSubmit() {
 </script>
 
 <style id="medbi-ai-styles">
-#medbi-ai-overlay{display:none;position:fixed;inset:0;z-index:100000;background:#f5f7f5;color:#203541;font-family:inherit;flex-direction:column}
+:root{--medbi-navy:#123543;--medbi-teal:#164653;--medbi-green:#16866f;--medbi-mint:#e8f4f0;--medbi-bg:#f2f7f7;--medbi-line:#dce8e7;--medbi-ink:#203943;--medbi-muted:#71858a}
+#medbi-ai-overlay{display:none;position:fixed;inset:0;z-index:100000;background:var(--medbi-bg);color:var(--medbi-ink);font-family:inherit;flex-direction:column}
 #medbi-ai-overlay.active{display:flex}
-#medbi-ai-head{background:#102b3f;color:#fff;padding:14px 16px;display:flex;align-items:center;gap:12px;box-shadow:0 2px 8px #0002}
-#medbi-ai-back{border:0;background:transparent;color:white;font-size:26px;padding:0 8px;cursor:pointer}
-#medbi-ai-head strong{font-size:16px;display:block}#medbi-ai-head small{opacity:.78;font-size:11px}
-#medbi-ai-clear{margin-left:auto;border:1px solid #ffffff55;background:transparent;color:white;border-radius:8px;padding:7px 10px;font-size:12px}
-#medbi-ai-messages{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px;max-width:850px;width:100%;margin:0 auto;box-sizing:border-box}
-.medbi-ai-msg{max-width:88%;padding:12px 14px;border-radius:14px;line-height:1.55;font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}
-.medbi-ai-msg.user{align-self:flex-end;background:#dcefe5;border-bottom-right-radius:4px}
-.medbi-ai-msg.bot{align-self:flex-start;background:#fff;border:1px solid #e2e9e4;border-bottom-left-radius:4px;box-shadow:0 1px 3px #00008}
-.medbi-ai-msg.bot{white-space:normal;line-height:1.65;color:#263943}.medbi-ai-msg.bot p{margin:7px 0 12px}.medbi-ai-msg.bot strong{font-weight:750;color:#173b4b}.medbi-ai-msg.bot h1,.medbi-ai-msg.bot h2,.medbi-ai-msg.bot h3,.medbi-ai-msg.bot h4{color:#126b50;line-height:1.35;margin:14px 0 7px;font-weight:750}.medbi-ai-msg.bot h1{font-size:19px}.medbi-ai-msg.bot h2{font-size:17px}.medbi-ai-msg.bot h3,.medbi-ai-msg.bot h4{font-size:15px}.medbi-ai-msg.bot ul,.medbi-ai-msg.bot ol{padding-left:22px;margin:6px 0 12px}.medbi-ai-msg.bot li{margin:4px 0}.medbi-ai-msg.bot blockquote{margin:9px 0;padding:8px 12px;border-left:3px solid #16845d;background:#f2f8f5;border-radius:5px}.medbi-ai-msg.bot code{background:#eef3f1;padding:2px 5px;border-radius:4px}.medbi-ai-msg.bot pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f3f6f5;padding:10px;border-radius:8px}.medbi-table-wrap{width:100%;overflow-x:auto;margin:10px 0}.medbi-answer-table{border-collapse:collapse;width:100%;font-size:13px;min-width:280px}.medbi-answer-table th,.medbi-answer-table td{border:1px solid #dce6e0;padding:7px;text-align:left;vertical-align:top}.medbi-answer-table th{background:#edf5f0;color:#174c3c;font-weight:700}.medbi-answer-warning{margin-top:12px;padding:8px 10px;border-radius:7px;background:#fff6e5;color:#76531b;font-size:12px}
-#medbi-ai-compose{padding:12px max(14px,calc((100% - 820px)/2));padding-bottom:max(14px,env(safe-area-inset-bottom));background:#fff;border-top:1px solid #e3e9e4;display:flex;gap:8px;align-items:flex-end}
-#medbi-ai-question{flex:1;min-height:44px;max-height:120px;resize:vertical;border:1px solid #d5dfd8;border-radius:12px;padding:12px;font:inherit;font-size:14px;outline:none}
-#medbi-ai-question:focus{border-color:#26966b;box-shadow:0 0 0 2px #26966b22}
-#medbi-ai-send{background:#16845d;color:white;border:0;border-radius:12px;padding:0 17px;height:46px;font-weight:700;cursor:pointer}
-#medbi-ai-send:disabled{opacity:.5;cursor:wait}#medbi-ai-note{text-align:center;color:#718078;font-size:10px;padding:0 12px 8px;background:#fff}
-#medbi-ai-welcome{margin:auto;text-align:center;max-width:440px;padding:22px;color:#53665c}#medbi-ai-welcome .mark{font-size:36px}#medbi-ai-welcome h2{color:#203541;font-size:21px;margin:8px 0}#medbi-ai-welcome p{font-size:13px;line-height:1.55}
-@media(min-width:700px){#medbi-ai-overlay{inset:24px;border-radius:18px;overflow:hidden;box-shadow:0 12px 50px #0004}#medbi-ai-messages{padding:24px}}
+#medbi-ai-head{background:linear-gradient(120deg,#102f3d,#175263);color:#fff;padding:13px 16px;display:flex;align-items:center;gap:12px;box-shadow:0 3px 14px #102f3d26;min-height:66px;box-sizing:border-box}
+#medbi-ai-back{border:0;background:#ffffff16;color:white;font-size:27px;width:38px;height:38px;border-radius:12px;cursor:pointer;line-height:1}
+#medbi-ai-brandmark{width:40px;height:40px;border-radius:13px;background:linear-gradient(145deg,#20a187,#14745f);display:flex;align-items:center;justify-content:center;font-size:21px;box-shadow:0 3px 10px #071d2838}
+#medbi-ai-head strong{font-size:16px;letter-spacing:.2px;display:block}#medbi-ai-head small{opacity:.78;font-size:11px;display:block;margin-top:3px}
+#medbi-ai-status{font-size:10px;color:#c9f3e6;margin-top:4px;display:flex;align-items:center;gap:5px}#medbi-ai-status:before{content:'';width:6px;height:6px;border-radius:50%;background:#5be0ad;display:inline-block}
+#medbi-ai-clear{margin-left:auto;border:1px solid #ffffff45;background:#ffffff10;color:white;border-radius:10px;padding:8px 11px;font-size:11px;font-weight:650;cursor:pointer}
+#medbi-ai-messages{flex:1;overflow-y:auto;padding:18px 15px 22px;display:flex;flex-direction:column;gap:13px;max-width:900px;width:100%;margin:0 auto;box-sizing:border-box;scroll-behavior:smooth}
+.medbi-ai-msg{max-width:90%;padding:13px 15px;border-radius:16px;line-height:1.62;font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere;animation:medbiFade .18s ease-out}
+@keyframes medbiFade{from{opacity:.4;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+.medbi-ai-msg.user{align-self:flex-end;background:#dcefe9;color:#174d45;border:1px solid #c8e5db;border-bottom-right-radius:5px}
+.medbi-ai-msg.bot{align-self:flex-start;background:#fff;border:1px solid var(--medbi-line);border-bottom-left-radius:5px;box-shadow:0 3px 12px #1235430b;white-space:normal;line-height:1.72;color:#2a4149;width:fit-content;max-width:94%;box-sizing:border-box}
+.medbi-ai-msg.bot p{margin:7px 0 12px}.medbi-ai-msg.bot p:last-child{margin-bottom:2px}.medbi-ai-msg.bot strong{font-weight:750;color:#123f4b}.medbi-ai-msg.bot h1,.medbi-ai-msg.bot h2,.medbi-ai-msg.bot h3,.medbi-ai-msg.bot h4{color:#14765f;line-height:1.35;margin:17px 0 8px;font-weight:780}.medbi-ai-msg.bot h1{font-size:21px;border-bottom:1px solid #e4eeeb;padding-bottom:8px}.medbi-ai-msg.bot h2{font-size:18px}.medbi-ai-msg.bot h3,.medbi-ai-msg.bot h4{font-size:15px}.medbi-ai-msg.bot ul,.medbi-ai-msg.bot ol{padding-left:23px;margin:7px 0 13px}.medbi-ai-msg.bot li{margin:5px 0;padding-left:2px}.medbi-ai-msg.bot li::marker{color:#16866f}.medbi-ai-msg.bot blockquote{margin:11px 0;padding:10px 13px;border-left:3px solid #16866f;background:#eff7f4;border-radius:7px;color:#31534d}.medbi-ai-msg.bot code{background:#edf4f2;padding:2px 5px;border-radius:5px}.medbi-ai-msg.bot pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f1f6f5;padding:12px;border-radius:9px}.medbi-table-wrap{width:100%;overflow-x:auto;margin:12px 0;border:1px solid #dce8e5;border-radius:9px}.medbi-answer-table{border-collapse:collapse;width:100%;font-size:13px;min-width:280px}.medbi-answer-table th,.medbi-answer-table td{border-bottom:1px solid #e3ece9;padding:9px;text-align:left;vertical-align:top}.medbi-answer-table th{background:#eaf4f0;color:#174d43;font-weight:750}.medbi-answer-table tr:last-child td{border-bottom:0}.medbi-answer-warning{margin-top:12px;padding:9px 11px;border-radius:9px;background:#fff5df;color:#76551b;font-size:12px}
+#medbi-ai-welcome{margin:auto;text-align:center;max-width:490px;padding:25px 18px;color:#526b70}#medbi-ai-welcome .mark{width:68px;height:68px;margin:0 auto 15px;border-radius:22px;background:linear-gradient(145deg,#dff2eb,#c9e9df);display:flex;align-items:center;justify-content:center;font-size:34px;box-shadow:0 6px 18px #16465312}#medbi-ai-welcome h2{color:#153d49;font-size:23px;margin:8px 0 9px;font-weight:780}#medbi-ai-welcome p{font-size:13px;line-height:1.65;margin:0 auto;max-width:390px;color:#60777c}
+.medbi-ai-suggestions{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:19px}.medbi-ai-suggestion{border:1px solid #cfe3dc;background:#fff;color:#17624f;border-radius:999px;padding:8px 12px;font-size:12px;font-weight:650;cursor:pointer}
+#medbi-ai-compose{padding:12px max(14px,calc((100% - 850px)/2));padding-bottom:max(12px,env(safe-area-inset-bottom));background:#fff;border-top:1px solid #dfe9e7;display:flex;gap:9px;align-items:flex-end;box-shadow:0 -4px 16px #12354308}
+#medbi-ai-question{flex:1;min-height:46px;max-height:130px;resize:vertical;border:1px solid #d5e3df;border-radius:14px;padding:12px 14px;font:inherit;font-size:14px;outline:none;background:#f8fbfa;color:#203943;box-sizing:border-box}#medbi-ai-question::placeholder{color:#8a9b9d}#medbi-ai-question:focus{border-color:#26977c;box-shadow:0 0 0 3px #26977c19;background:#fff}
+#medbi-ai-send{background:linear-gradient(135deg,#188b72,#116b5b);color:white;border:0;border-radius:13px;padding:0 17px;height:46px;font-weight:750;cursor:pointer;box-shadow:0 3px 9px #16866f2c}#medbi-ai-send:disabled{opacity:.5;cursor:wait;box-shadow:none}#medbi-ai-note{text-align:center;color:#829295;font-size:10px;padding:0 12px 9px;background:#fff}
+@media(min-width:700px){#medbi-ai-overlay{inset:22px;border-radius:20px;overflow:hidden;box-shadow:0 16px 55px #061e2a40}#medbi-ai-messages{padding:25px 28px}#medbi-ai-head{padding-left:22px;padding-right:22px}.medbi-ai-msg.bot{max-width:82%}}
+@media(prefers-reduced-motion:reduce){.medbi-ai-msg{animation:none}#medbi-ai-messages{scroll-behavior:auto}}
 </style>
 
 
 <div id="medbi-ai-overlay" aria-label="MEDBI IA">
   <div id="medbi-ai-head">
     <button id="medbi-ai-back" onclick="closeMedbiAI()" aria-label="Voltar">‹</button>
-    <div><strong>✦ MEDBI IA</strong><small id="medbi-ai-subtitle">Assistente baseado no conteúdo deste aplicativo</small></div>
+    <div id="medbi-ai-brandmark" aria-hidden="true">✚</div>
+    <div style="min-width:0"><strong>MEDBI IA</strong><small id="medbi-ai-subtitle">Assistente de Medicina Interna</small><span id="medbi-ai-status">Assistente académico</span></div>
     <button id="medbi-ai-clear" onclick="clearMedbiAI()">Nova conversa</button>
   </div>
   <div id="medbi-ai-messages">
-    <div id="medbi-ai-welcome"><div class="mark">🩺</div><h2>Como posso ajudar?</h2><p>Faça perguntas sobre as doenças e os temas presentes neste aplicativo. O MEDBI IA procura primeiro o conteúdo disponível e organiza a explicação com palavras próprias.</p></div>
+    <div id="medbi-ai-welcome"><div class="mark">🩺</div><h2>Como posso ajudar?</h2><p>Faça perguntas sobre os temas médicos disponíveis no MEDBI. Vou ajudar a organizar e compreender a informação encontrada no aplicativo.</p><div class="medbi-ai-suggestions"><button class="medbi-ai-suggestion" onclick="document.getElementById('medbi-ai-question').value='Explica o diagnóstico';document.getElementById('medbi-ai-question').focus()">Diagnóstico</button><button class="medbi-ai-suggestion" onclick="document.getElementById('medbi-ai-question').value='Explica a fisiopatologia';document.getElementById('medbi-ai-question').focus()">Fisiopatologia</button><button class="medbi-ai-suggestion" onclick="document.getElementById('medbi-ai-question').value='Explica o tratamento';document.getElementById('medbi-ai-question').focus()">Tratamento</button></div></div>
   </div>
   <div id="medbi-ai-compose">
-    <textarea id="medbi-ai-question" placeholder="Escreva a sua pergunta..." rows="1" maxlength="3000"></textarea>
-    <button id="medbi-ai-send" onclick="sendMedbiAI()">Enviar</button>
+    <textarea id="medbi-ai-question" placeholder="Escreva a sua pergunta médica..." rows="1" maxlength="3000" aria-label="Pergunta médica"></textarea>
+    <button id="medbi-ai-send" onclick="sendMedbiAI()" aria-label="Enviar pergunta">Enviar</button>
   </div>
-  <div id="medbi-ai-note">As respostas são geradas com base no conteúdo do aplicativo. Confirme sempre decisões clínicas.</div>
+  <div id="medbi-ai-note">Informação para fins académicos. Confirme sempre as decisões clínicas.</div>
 </div>
 <script id="medbi-ai-script">
 (function(){
@@ -20997,7 +21002,7 @@ async function newsletterSubmit() {
   function addMessage(role,text){const welcome=$('medbi-ai-welcome');if(welcome)welcome.remove();const el=document.createElement('div');el.className='medbi-ai-msg '+(role==='user'?'user':'bot');el.textContent=text;$('medbi-ai-messages').appendChild(el);$('medbi-ai-messages').scrollTop=$('medbi-ai-messages').scrollHeight;return el;}
   window.openMedbiAI=function(){try{closeMenu();}catch(e){} $('medbi-ai-overlay').classList.add('active');$('medbi-ai-question').focus();document.body.style.overflow='hidden';};
   window.closeMedbiAI=function(){$('medbi-ai-overlay').classList.remove('active');document.body.style.overflow='';};
-  window.clearMedbiAI=function(){aiHistory=[];$('medbi-ai-messages').innerHTML='<div id="medbi-ai-welcome"><div class="mark">🩺</div><h2>Como posso ajudar?</h2><p>Faça perguntas sobre as doenças e os temas presentes neste aplicativo. O MEDBI IA procura primeiro o conteúdo disponível e organiza a explicação com palavras próprias.</p></div>';};
+  window.clearMedbiAI=function(){aiHistory=[];$('medbi-ai-messages').innerHTML='<div id="medbi-ai-welcome"><div class="mark">🩺</div><h2>Como posso ajudar?</h2><p>Faça perguntas sobre os temas médicos disponíveis no MEDBI. Vou ajudar a organizar e compreender a informação encontrada no aplicativo.</p><div class="medbi-ai-suggestions"><button class="medbi-ai-suggestion" onclick="document.getElementById(\'medbi-ai-question\').value=\'Explica o diagnóstico\';document.getElementById(\'medbi-ai-question\').focus()">Diagnóstico</button><button class="medbi-ai-suggestion" onclick="document.getElementById(\'medbi-ai-question\').value=\'Explica a fisiopatologia\';document.getElementById(\'medbi-ai-question\').focus()">Fisiopatologia</button><button class="medbi-ai-suggestion" onclick="document.getElementById(\'medbi-ai-question\').value=\'Explica o tratamento\';document.getElementById(\'medbi-ai-question\').focus()">Tratamento</button></div></div>';};
   window.sendMedbiAI=async function(){
     if(aiBusy)return;
     const box=$('medbi-ai-question');
