@@ -1,43 +1,40 @@
-# MEDBI Docz — MVP web
+# MEDBI Docz v0.5.1 — Word & PDF Studio
 
-MEDBI Docz es un prototipo web estático para generar documentos con IA mediante OpenRouter y exportarlos como PDF, DOCX, PPTX o XLSX.
+Aplicación web estática para crear documentos estructurados con OpenRouter y exportarlos a Word (.docx) o PDF (.pdf).
 
-## Ejecutar
-1. Descomprime el ZIP.
-2. Abre `index.html` en un navegador moderno o publícalo en un hosting estático.
-3. Pulsa **Configurar IA** e introduce tu propia API Key de OpenRouter.
-4. Escribe una instrucción, adjunta opcionalmente un PDF/DOCX/TXT/CSV y elige el formato.
-5. Genera y descarga el archivo.
+## Novedades v0.5.1
+- Instrucciones de generación reforzadas para reducir repeticiones, relleno y duplicación de ideas.
+- Esquema editorial compartido para Word y PDF: portada, subtítulo, autor, fecha, resumen, palabras clave, secciones, párrafos, listas, recuadros, tablas y referencias.
+- PDF rediseñado con portada, paletas por estilo, jerarquía tipográfica, tablas, listas, recuadros, encabezados y numeración de páginas.
+- Word mantiene portada, estilos jerárquicos, encabezado/pie, tablas editables, listas y recuadros destacados.
+- Estilos disponibles: académico/medicina, informe profesional, moderno y minimalista.
 
-Para un mejor funcionamiento local, sirve la carpeta con un servidor estático (por ejemplo VS Code Live Server o `python -m http.server 8000`) en vez de abrir `file://`.
+## Publicación en Vercel
+Es un sitio estático. En Vercel usa Framework Preset `Other`, Root Directory `Medbi Docz`, y deja Build Command, Output Directory e Install Command vacíos.
 
-## Arquitectura
-- `index.html`: estructura y dependencias CDN.
-- `styles.css`: interfaz adaptable.
-- `app.js`: carga de archivos, llamada OpenRouter, generación y exportación.
+## Configuración de IA
+El usuario introduce su propia clave OpenRouter en la aplicación. En esta versión estática se guarda en `sessionStorage` durante la sesión del navegador. No pongas una clave compartida en el repositorio ni en el código. Para un servicio público multiusuario, implementa un backend/proxy seguro con secretos del lado servidor, autenticación, límites de uso y controles de abuso.
 
-## Limitaciones deliberadas de esta primera versión
-- Es un MVP de navegador, no una aplicación de producción.
-- La API Key se guarda en `sessionStorage` y se envía desde el navegador. No uses una clave compartida ni despliegues esta versión públicamente con una clave propia. Para producción, implementa un backend/proxy con autenticación, límites de uso y secretos en variables de entorno.
-- Los modelos `:free` tienen cuotas, disponibilidad y límites de contexto variables. `openrouter/auto` puede seleccionar modelos de pago; comprueba el precio antes de usarlo. Para pruebas gratuitas, selecciona explícitamente un modelo `:free` disponible en tu cuenta.
-- La generación de imágenes por IA y la búsqueda de imágenes web no están incluidas todavía. El MVP entrega sugerencias visuales en el contenido de las diapositivas.
-- Los PDF escaneados requieren OCR; esta versión solo extrae texto seleccionable.
-- Los documentos generados son estructurados y editables, pero la fidelidad visual de una conversión PDF→PPTX todavía necesita una fase de mejora.
-- El historial se guarda localmente en el navegador y no se sincroniza entre dispositivos.
+## Límites conocidos
+- La extracción de PDF solo lee texto seleccionable; los PDF escaneados requieren OCR.
+- No se garantiza fidelidad de maquetación al convertir archivos; el contenido se reorganiza y se vuelve a diseñar.
+- Los modelos y cuotas gratuitas de OpenRouter pueden cambiar.
+- PDF usa las fuentes estándar integradas de jsPDF; para tipografías Unicode completas sería necesario incrustar fuentes TTF.
+- La generación y exportación deben probarse en los navegadores/dispositivos de destino antes de producción.
 
-## Motor visual de presentaciones (v0.2)
-- Portada de presentación con identidad visual.
-- Temas navy, light, teal y violet.
-- Diseños de contenido, dos columnas, indicadores, procesos y citas.
-- Tarjetas, jerarquía tipográfica, pies y llamadas de atención generadas como elementos editables de PowerPoint.
+## Archivos
+- `index.html` — interfaz y dependencias CDN.
+- `styles.css` — diseño adaptable.
+- `app.js` — generación IA, lectura de archivos, vista previa y exportación.
 
-## Próximas fases recomendadas
-1. Añadir un backend seguro (Cloudflare Workers u otra función serverless), control de cuota y gestión de usuarios.
-2. Añadir OCR para PDF escaneados y extracción de tablas.
-3. Añadir búsqueda de imágenes con fuentes y licencias claras.
-4. Añadir generación de imágenes con un proveedor compatible.
-5. Añadir editor visual de diapositivas y vista previa avanzada.
-6. Añadir almacenamiento de proyectos en la nube.
 
-## Seguridad
-Nunca publiques API Keys en GitHub, HTML, JavaScript distribuido ni capturas. La clave de esta demo es BYOK (Bring Your Own Key), guardada solo durante la sesión del navegador. Revoca inmediatamente cualquier clave que haya sido expuesta.
+## v0.5.1 — Diseño dinámico y marca discreta
+
+- El modo automático adapta paleta y portada al tema del documento.
+- Paletas disponibles: ocean, forest, indigo, plum, terracotta, slate, teal y sand.
+- Composiciones de portada: clinical, editorial, modern, minimal y report.
+- El diseño elegido se comparte entre las exportaciones DOCX y PDF.
+- Marca discreta `BY MEDBI` en la esquina inferior izquierda de cada página, en tamaño muy pequeño y tono gris claro.
+- Se mantienen estilos manuales para quien prefiera controlar la apariencia.
+
+Para actualizar Vercel, sustituye los archivos de la carpeta del proyecto en GitHub y realiza un commit.

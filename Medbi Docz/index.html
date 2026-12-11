@@ -27,7 +27,7 @@
       <button class="nav-item" data-view="history">◷ Historial</button>
       <div class="side-spacer"></div>
       <div class="api-status"><span class="status-dot"></span><div><b>Modo local</b><small>Tu clave se guarda en esta sesión</small></div></div>
-      <div class="sidebar-foot">MEDBI Docz <span>v0.1 · MVP</span></div>
+      <div class="sidebar-foot">MEDBI Docz <span>v0.5.1 · DOCS</span></div>
     </aside>
 
     <main class="main">
@@ -40,16 +40,16 @@
         <div class="hero">
           <div class="hero-copy">
             <div class="pill">✦ TU ESTUDIO DOCUMENTAL CON IA</div>
-            <h2>De una idea a un<br><em>documento profesional.</em></h2>
-            <p>Describe lo que necesitas o adjunta un archivo. MEDBI Docz organizará el contenido y preparará el documento para descargar.</p>
+            <h2>De una idea a un<br><em>documento impecable.</em></h2>
+            <p>Crea documentos Word y PDF con estructura editorial, formato profesional y contenido claro, sin repeticiones innecesarias.</p>
           </div>
           <div class="hero-art" aria-hidden="true"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="doc-stack"><div class="doc doc-back"></div><div class="doc doc-front"><i></i><i></i><i></i><b>✦</b></div></div></div>
         </div>
 
         <div class="workspace-grid">
           <section class="composer panel">
-            <div class="panel-heading"><div><span class="step">01</span><b>Describe tu documento</b></div><span class="muted">La instrucción guía el resultado</span></div>
-            <textarea id="prompt" placeholder="Ej.: Convierte este PDF en una presentación PowerPoint de 15 diapositivas. Usa un estilo académico moderno, resume los conceptos principales e incluye sugerencias de imágenes y diagramas..."></textarea>
+            <div class="panel-heading"><div><span class="step">01</span><b>Describe tu documento</b></div><span class="muted">Contenido completo, claro y sin redundancias</span></div>
+            <textarea id="prompt" placeholder="Ej.: Crea un documento académico sobre insuficiencia cardíaca. Explica definición, causas, fisiopatología, manifestaciones, diagnóstico y tratamiento. Evita repetir ideas y utiliza tablas cuando aporten claridad..."></textarea>
             <div class="prompt-tools">
               <label class="upload-btn" for="fileInput">＋ Adjuntar archivo</label>
               <input id="fileInput" type="file" accept=".pdf,.docx,.txt,.md,.csv" multiple hidden>
@@ -60,14 +60,18 @@
 
             <div class="panel-heading format-heading"><div><span class="step">02</span><b>Formato de salida</b></div><span class="muted">Selecciona uno</span></div>
             <div class="format-grid">
-              <button class="format-card selected" data-format="pptx"><span class="format-icon ppt">P</span><b>PowerPoint</b><small>.pptx</small></button>
+              <button class="format-card" data-format="pptx"><span class="format-icon ppt">P</span><b>PowerPoint</b><small>.pptx</small></button>
               <button class="format-card" data-format="pdf"><span class="format-icon pdf">PDF</span><b>Documento PDF</b><small>.pdf</small></button>
-              <button class="format-card" data-format="docx"><span class="format-icon word">W</span><b>Word</b><small>.docx</small></button>
+              <button class="format-card selected" data-format="docx"><span class="format-icon word">W</span><b>Word</b><small>.docx</small></button>
               <button class="format-card" data-format="xlsx"><span class="format-icon excel">X</span><b>Excel</b><small>.xlsx</small></button>
+            </div>
+            <div class="advanced-row" id="docStyleRow">
+              <label for="docStyleSelect">Estilo del documento</label>
+              <select id="docStyleSelect"><option value="auto" selected>Automático — según el contenido</option><option value="academic">Académico / Medicina</option><option value="report">Informe profesional</option><option value="professional">Profesional moderno</option><option value="minimal">Minimalista</option></select>
             </div>
             <div class="advanced-row">
               <label for="modelSelect">Modelo IA</label>
-              <select id="modelSelect"><option value="openrouter/auto">OpenRouter Auto (recomendado)</option><option value="meta-llama/llama-3.3-70b-instruct:free">Llama 3.3 70B · Free</option><option value="google/gemini-2.0-flash-exp:free">Gemini Flash · Free (si disponible)</option></select>
+              <select id="modelSelect"><option value="openrouter/auto">OpenRouter Auto</option><option value="meta-llama/llama-3.3-70b-instruct:free">Llama 3.3 70B · Free</option><option value="google/gemini-2.0-flash-exp:free">Gemini Flash · Free (si disponible)</option></select>
             </div>
             <button class="generate-btn" id="generateBtn"><span>✦</span> Generar documento <span class="arrow">→</span></button>
             <p class="privacy-note">La generación requiere tu propia API Key de OpenRouter. No compartas tu clave en dispositivos públicos.</p>
@@ -82,11 +86,11 @@
             </div>
             <div class="panel capability-panel">
               <div class="cap-head"><b>Capacidades</b><span class="live-dot">MVP</span></div>
-              <div class="cap-row"><span>✦</span> Generación asistida por IA</div>
-              <div class="cap-row"><span>↗</span> Exportación de archivos reales</div>
+              <div class="cap-row"><span>✦</span> Redacción estructurada sin redundancias</div>
+              <div class="cap-row"><span>↗</span> Exportación Word y PDF profesionales</div>
               <div class="cap-row"><span>▧</span> Lectura de PDF y Word</div>
               <div class="cap-row"><span>⌘</span> Proyectos guardados localmente</div>
-              <div class="cap-foot">Búsqueda web e imágenes IA: siguiente fase.</div>
+              <div class="cap-foot">Diseño adaptativo por contenido · Word y PDF · Marca discreta BY MEDBI.</div>
             </div>
           </aside>
         </div>
