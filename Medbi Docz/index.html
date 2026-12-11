@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#101827">
+  <title>MEDBI Docz — AI Document Studio</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">M</div>
+        <div><strong>MEDBI <span>Docz</span></strong><small>AI DOCUMENT STUDIO</small></div>
+      </div>
+      <button class="new-project" id="newProject">＋ Nuevo proyecto</button>
+      <div class="side-label">ESPACIO DE TRABAJO</div>
+      <button class="nav-item active" data-view="create">✦ Crear documento</button>
+      <button class="nav-item" data-view="history">◷ Historial</button>
+      <div class="side-spacer"></div>
+      <div class="api-status"><span class="status-dot"></span><div><b>Modo local</b><small>Tu clave se guarda en esta sesión</small></div></div>
+      <div class="sidebar-foot">MEDBI Docz <span>v0.1 · MVP</span></div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div><div class="eyebrow">DOCUMENT WORKSPACE</div><h1 id="pageTitle">¿Qué vamos a crear hoy?</h1></div>
+        <button class="api-button" id="apiSettings">⚙ Configurar IA</button>
+      </header>
+
+      <section id="createView">
+        <div class="hero">
+          <div class="hero-copy">
+            <div class="pill">✦ TU ESTUDIO DOCUMENTAL CON IA</div>
+            <h2>De una idea a un<br><em>documento profesional.</em></h2>
+            <p>Describe lo que necesitas o adjunta un archivo. MEDBI Docz organizará el contenido y preparará el documento para descargar.</p>
+          </div>
+          <div class="hero-art" aria-hidden="true"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="doc-stack"><div class="doc doc-back"></div><div class="doc doc-front"><i></i><i></i><i></i><b>✦</b></div></div></div>
+        </div>
+
+        <div class="workspace-grid">
+          <section class="composer panel">
+            <div class="panel-heading"><div><span class="step">01</span><b>Describe tu documento</b></div><span class="muted">La instrucción guía el resultado</span></div>
+            <textarea id="prompt" placeholder="Ej.: Convierte este PDF en una presentación PowerPoint de 15 diapositivas. Usa un estilo académico moderno, resume los conceptos principales e incluye sugerencias de imágenes y diagramas..."></textarea>
+            <div class="prompt-tools">
+              <label class="upload-btn" for="fileInput">＋ Adjuntar archivo</label>
+              <input id="fileInput" type="file" accept=".pdf,.docx,.txt,.md,.csv" multiple hidden>
+              <span id="fileNames" class="muted">PDF, DOCX, TXT, MD o CSV</span>
+              <button id="clearPrompt" class="text-button">Limpiar</button>
+            </div>
+            <div id="fileList" class="file-list"></div>
+
+            <div class="panel-heading format-heading"><div><span class="step">02</span><b>Formato de salida</b></div><span class="muted">Selecciona uno</span></div>
+            <div class="format-grid">
+              <button class="format-card selected" data-format="pptx"><span class="format-icon ppt">P</span><b>PowerPoint</b><small>.pptx</small></button>
+              <button class="format-card" data-format="pdf"><span class="format-icon pdf">PDF</span><b>Documento PDF</b><small>.pdf</small></button>
+              <button class="format-card" data-format="docx"><span class="format-icon word">W</span><b>Word</b><small>.docx</small></button>
+              <button class="format-card" data-format="xlsx"><span class="format-icon excel">X</span><b>Excel</b><small>.xlsx</small></button>
+            </div>
+            <div class="advanced-row">
+              <label for="modelSelect">Modelo IA</label>
+              <select id="modelSelect"><option value="openrouter/auto">OpenRouter Auto (recomendado)</option><option value="meta-llama/llama-3.3-70b-instruct:free">Llama 3.3 70B · Free</option><option value="google/gemini-2.0-flash-exp:free">Gemini Flash · Free (si disponible)</option></select>
+            </div>
+            <button class="generate-btn" id="generateBtn"><span>✦</span> Generar documento <span class="arrow">→</span></button>
+            <p class="privacy-note">La generación requiere tu propia API Key de OpenRouter. No compartas tu clave en dispositivos públicos.</p>
+          </section>
+
+          <aside class="right-column">
+            <div class="panel tips-panel">
+              <div class="panel-heading"><b>✧ Consejos para mejores resultados</b></div>
+              <div class="tip"><span>01</span><div><b>Define el objetivo</b><p>Explica para quién es el documento y qué debe conseguir.</p></div></div>
+              <div class="tip"><span>02</span><div><b>Describe el estilo</b><p>Indica si buscas un diseño académico, corporativo o minimalista.</p></div></div>
+              <div class="tip"><span>03</span><div><b>Especifica el detalle</b><p>Di cuántas páginas, diapositivas o secciones necesitas.</p></div></div>
+            </div>
+            <div class="panel capability-panel">
+              <div class="cap-head"><b>Capacidades</b><span class="live-dot">MVP</span></div>
+              <div class="cap-row"><span>✦</span> Generación asistida por IA</div>
+              <div class="cap-row"><span>↗</span> Exportación de archivos reales</div>
+              <div class="cap-row"><span>▧</span> Lectura de PDF y Word</div>
+              <div class="cap-row"><span>⌘</span> Proyectos guardados localmente</div>
+              <div class="cap-foot">Búsqueda web e imágenes IA: siguiente fase.</div>
+            </div>
+          </aside>
+        </div>
+        <section id="resultPanel" class="panel result-panel hidden">
+          <div class="result-top"><div><span class="step">03</span><b>Documento preparado</b><p id="resultSummary" class="muted"></p></div><button id="downloadBtn" class="download-btn">↓ Descargar archivo</button></div>
+          <div id="preview" class="preview"></div>
+        </section>
+      </section>
+
+      <section id="historyView" class="panel hidden">
+        <div class="panel-heading"><b>Historial de proyectos</b><button id="clearHistory" class="text-button">Borrar historial</button></div>
+        <div id="historyList" class="history-list"></div>
+      </section>
+      <footer>MEDBI Docz · Creado para transformar ideas en documentos. <span>Los archivos se procesan en tu navegador.</span></footer>
+    </main>
+  </div>
+
+  <dialog id="settingsDialog" class="modal">
+    <form method="dialog" id="settingsForm">
+      <div class="modal-head"><div><span class="eyebrow">CONFIGURACIÓN</span><h2>Conecta tu inteligencia artificial</h2></div><button class="close" value="cancel">×</button></div>
+      <p>Introduce una API Key de OpenRouter. En esta versión estática, la clave se conserva solo en la sesión actual del navegador.</p>
+      <label class="field-label" for="apiKey">OpenRouter API Key</label>
+      <input id="apiKey" type="password" placeholder="sk-or-v1-..." autocomplete="off">
+      <div class="modal-actions"><a href="https://openrouter.ai/keys" target="_blank" rel="noopener">Obtener API Key ↗</a><button class="primary-btn" id="saveKey" value="default">Guardar clave</button></div>
+      <div class="warning">⚠️ No publiques una aplicación con una clave compartida en el código. Para producción se necesita un backend/proxy seguro. Los modelos gratuitos tienen límites y disponibilidad variable.</div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast"></div>
+  <script src="app.js"></script>
+</body>
+</html>
