@@ -58,6 +58,35 @@ textarea{min-height:110px;resize:vertical}.short{min-height:76px}
 footer{text-align:center;color:#8c95a3;padding:0 15px 28px;font-size:.78rem}
 @media(max-width:640px){.hero-inner{padding:26px 20px 65px}.cardhead{display:block}.counter{display:inline-block;margin-top:12px}.stats{grid-template-columns:1fr 1fr}.addrow{flex-direction:column}.addrow .btn{width:100%}}
 @media print{.hero,.nav,.actions,.field,.note,footer{display:none!important}body{background:white}main{margin:0;padding:0}.card{box-shadow:none;border:0}.result{break-inside:avoid}}
+
+/* Refinamiento visual profesional */
+.hero-inner{max-width:980px;text-align:center;padding-top:42px;padding-bottom:78px}
+.brand,.eventline{justify-content:center}
+.eventline:before{display:none}
+.hero h1{margin:24px auto 14px;max-width:760px}
+.hero p{margin:0 auto;max-width:680px}
+main{max-width:940px;padding:0 22px;margin-top:-38px}
+.card{border-radius:18px;padding:clamp(22px,4vw,42px);box-shadow:0 16px 42px rgba(20,36,59,.075)}
+.cardhead{align-items:center}
+.cardhead>div{max-width:700px}
+.cardhead h2{font-size:clamp(1.55rem,3vw,2rem)}
+.field{max-width:720px;margin-left:auto;margin-right:auto}
+.q{max-width:780px;margin:26px auto 0;padding:24px 22px 0;border-top:1px solid #e9e6df}
+.qtitle{font-size:1.2rem;line-height:1.35}
+.qdesc{line-height:1.55}
+.chips{gap:9px}
+.chip{border-radius:999px;padding:9px 14px;transition:background .15s,border-color .15s,transform .15s}
+.chip:hover{border-color:#c6a56a;transform:translateY(-1px)}
+.addrow{max-width:650px}
+.actions{justify-content:center;padding-top:8px}
+.actions .btn{min-width:170px}
+.note{text-align:center;max-width:680px;margin:16px auto 0}
+.success{text-align:center;max-width:680px;margin:18px auto 0}
+input[type=text],select,textarea{border-radius:11px;padding:13px 15px}
+.btn{border-radius:10px;min-height:46px;transition:transform .15s,box-shadow .15s}
+.btn:hover{transform:translateY(-1px);box-shadow:0 7px 18px rgba(20,36,59,.12)}
+@media(max-width:640px){.hero-inner{padding:28px 18px 66px}.hero h1{font-size:2.45rem}.cardhead{display:flex;flex-direction:column;align-items:flex-start}.counter{margin-top:2px}.q{padding:21px 4px 0}.actions{flex-direction:column}.actions .btn{width:100%}.addrow{flex-direction:row}.addrow .btn{width:auto}}
+
 </style></head><body>
 <header class="hero"><div class="hero-inner">
 <div class="brand"><span class="brand-mark">H</span> Día del Educador</div>
