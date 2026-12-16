@@ -100,6 +100,45 @@ input[type=text],input[type=email],input[type=password],select,textarea{border-r
 @media(max-width:640px){.hero-inner{padding:25px 18px 62px}.hero h1{font-size:2.45rem}main{padding:0 13px}#adminContent{padding:20px 16px}.cardhead{display:flex;flex-direction:column;align-items:flex-start}.stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.stat{padding:14px 9px}.stat strong{font-size:1.9rem}.addrow{flex-direction:column}.addrow .btn{width:100%}.report-actions{grid-template-columns:1fr}.resulthead{align-items:flex-start;flex-direction:column;gap:7px}.actions{flex-direction:column}.actions .btn{width:100%}}
 @media print{.report-actions,.individuals summary{display:none!important}.result{box-shadow:none}}
 
+
+/* Identidad visual editorial compartida con el cuestionario */
+:root{--navy:#233b35;--navy2:#34554a;--gold:#b36b4b;--gold2:#ead8cd;--paper:#f7f5ef;--ink:#26332f;--muted:#727b75;--line:#e4e1d8;--white:#fff;--green:#386b53;--shadow:0 10px 30px rgba(35,59,53,.055)}
+body{background:#f5f4ef;color:#26332f;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6}
+.hero{background:#233b35}.hero:after{display:none}
+.hero-inner{max-width:1040px;padding:30px 26px 70px;text-align:left}
+.brand{color:#e8d7c9;letter-spacing:.13em;font-size:.72rem}.brand-mark{border-radius:3px;border-color:#c98a6d;color:#e7c6b5;font-family:Georgia,serif}
+.hero h1{font-family:Georgia,'Times New Roman',serif;font-weight:400;letter-spacing:-.04em;font-size:clamp(2.35rem,5vw,3.7rem);margin:29px 0 12px}.hero h1 span{color:#e5b99f;font-style:normal}
+.hero p{color:#e0e7e2;line-height:1.7}.eventline{color:#e5b99f;text-transform:none;letter-spacing:.04em}.eventline:before{background:#c98a6d}
+main{max-width:1020px;margin:-36px auto 55px;padding:0 22px}
+.card{border:1px solid #e5e2da;border-radius:5px;box-shadow:0 12px 34px rgba(34,48,42,.065)}
+.kicker{color:#a65f43;letter-spacing:.12em}h2,.section-title,.result h3{font-family:Georgia,'Times New Roman',serif;font-weight:400;color:#233b35}
+h2{font-size:clamp(1.65rem,3vw,2.1rem)}.intro{color:#737c76;line-height:1.65}
+.counter{border:1px solid #d9c4b6;background:#faf4ef;color:#8b523c;border-radius:3px}
+input[type=text],input[type=email],input[type=password],select,textarea{border:1px solid #d8dcd5;border-radius:3px;background:#fff;color:#26332f;box-shadow:none}
+input:focus,select:focus,textarea:focus{border-color:#8a9e91;box-shadow:0 0 0 3px rgba(74,111,91,.10)}
+.btn{background:#29483d;border-radius:3px;box-shadow:none}.btn:hover{background:#3b5d50;transform:none;box-shadow:none}.btn.gold{background:#a95f43}.btn.gold:hover{background:#914d35}.btn.light{background:#f0f1ed;color:#35483e;border:1px solid #dce0d9}.btn.red{background:#f8eeeb;color:#914d42;border:1px solid #ead5ce}
+.stats{gap:12px}.stat{background:#fbfaf6;border:1px solid #e5e2da;border-radius:4px}.stat strong{font-family:Georgia,'Times New Roman',serif;color:#29483d;font-weight:400}
+.section-title{font-size:1.45rem;border-top:1px solid #e8e5dd}
+#teacherList{background:#fbfaf6;border:1px solid #e5e2da;border-radius:4px}
+.result{background:#fff;border:1px solid #e5e2da;border-radius:4px;box-shadow:none}.result h3{font-size:1.3rem}.summary-block{background:#f8f6f0;border:1px solid #e8e3d8;border-radius:4px}.summary-block h4{color:#29483d;font-family:Georgia,'Times New Roman',serif;font-weight:400}.tag{background:#edf1ec;border:1px solid #dce5dc;border-radius:3px;color:#3b5948}
+.report-actions button{border-radius:3px;color:#35483e}.report-actions button:hover{background:#f1f3ef;border-color:#9aafa0}
+.individuals{border:1px solid #e5e2da;border-radius:4px}.actions{border-top:1px solid #e8e5dd}.teacherrow{border-bottom:1px solid #e8e5dd}.teacherrow strong{color:#29483d}
+footer{color:#858c85}
+@media(max-width:640px){.hero-inner{padding:24px 18px 62px}.hero h1{font-size:2.35rem}main{padding:0 13px}#adminContent{padding:20px 16px}.card{border-radius:4px}.stats{gap:8px}.stat{padding:13px 8px}}
+
+
+/* Lista compacta de profesores: los informes se abren solo al seleccionar un nombre */
+#reports{display:grid;gap:8px;margin-top:14px}
+.teacher-report{border:1px solid #e2e2d9;background:#fff;border-radius:4px;overflow:hidden}
+.teacher-report-summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:58px;padding:13px 16px;cursor:pointer;list-style:none}
+.teacher-report-summary::-webkit-details-marker{display:none}
+.teacher-report-summary:after{content:'+';font-size:1.25rem;color:#a65f43;font-weight:400;margin-left:4px}
+.teacher-report[open]>.teacher-report-summary:after{content:'−'}
+.teacher-report-name{font-family:Georgia,'Times New Roman',serif;font-size:1.08rem;color:#233b35;font-weight:400}
+.teacher-report-content{margin:0;border:0;border-top:1px solid #e8e5dd;padding:18px;background:#fff}
+.teacher-report[open]{border-color:#b8c6bb}
+@media(max-width:640px){.teacher-report-summary{min-height:54px;padding:12px}.teacher-report-name{font-size:1rem}.teacher-report-content{padding:14px}.teacher-report-summary .count{font-size:.7rem}}
+
 </style></head><body>
 <header class="hero"><div class="hero-inner">
 <div class="brand"><span class="brand-mark">H</span> Día del Educador Cubano</div>
@@ -174,7 +213,7 @@ function reportHtml(name,rs){
  ${r.life_lesson?`<p><b>Lección de vida:</b> ${safe(r.life_lesson)}</p>`:''}
  ${r.personal_message?`<p><b>Mensaje:</b> ${safe(r.personal_message)}</p>`:''}</div>`).join('');
  const section=(title,items)=>`<div class="summary-block"><h4>${title}</h4><div class="taglist">${listTags(items)}</div></div>`;
- return `<article class="result" data-report-name="${safe(name)}"><div class="resulthead"><h3>${safe(name)}</h3><span class="count">${rs.length} respuesta(s)</span></div>
+ return `<details class="teacher-report" data-report-name="${safe(name)}"><summary class="teacher-report-summary"><span class="teacher-report-name">${safe(name)}</span><span class="count">${rs.length} respuesta(s)</span></summary><article class="result teacher-report-content">
  <p class="note">Resumen colectivo basado en las respuestas recibidas. Los números indican cuántas veces aparece cada respuesta o expresión.</p>
  ${section('¿Cómo lo describen sus estudiantes?',adjectives)}
  ${section('Cualidades más destacadas',qualities)}
@@ -183,7 +222,7 @@ function reportHtml(name,rs){
  ${section('Enseñanzas que más se repiten',lessons)}
  <div class="summary-block"><h4>Anécdotas y mensajes de los estudiantes</h4><p><b>Anécdotas compartidas:</b> ${anecdotes.length} respuesta(s) recibida(s). Se conservan completas en el apartado de respuestas originales.</p><p><b>Mensajes personales:</b> ${messages.length} respuesta(s) recibida(s). Se conservan completas en el apartado de respuestas originales.</p></div>
  <div class="report-actions"><button type="button" data-summary-word="${safe(name)}">Descargar resumen (Word)</button><button type="button" data-summary-pdf="${safe(name)}">Descargar resumen (PDF)</button><button type="button" data-full-word="${safe(name)}">Descargar respuestas completas (Word)</button><button type="button" data-full-pdf="${safe(name)}">Descargar respuestas completas (PDF)</button></div>
- <details class="individuals"><summary>Consultar las ${rs.length} respuestas originales completas</summary>${individual||'<p class="note">Todavía no hay respuestas.</p>'}</details></article>`;
+ <details class="individuals"><summary>Consultar las ${rs.length} respuestas originales completas</summary>${individual||'<p class="note">Todavía no hay respuestas.</p>'}</details></article></details>`;
 }
 function renderReports(){
  $('nResponses').textContent=responses.length;
