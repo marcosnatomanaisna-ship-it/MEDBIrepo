@@ -140,8 +140,28 @@ body.thanks-mode{min-height:100vh;background:#f3f4f6;display:flex;flex-direction
 body.thanks-mode>header,body.thanks-mode>footer{display:none!important}
 body.thanks-mode>main{width:100%;max-width:740px;margin:0 auto;padding:20px;z-index:auto}
 body.thanks-mode .thanks-page{margin:0 auto}
-body.thanks-mode img,body.thanks-mode picture,body.thanks-mode svg,body.thanks-mode canvas{display:none!important}
-body.thanks-mode [style*="background-image"]{background-image:none!important}
+/* A confirmação deve ser apenas texto: remover imagens e os seus espaços/contentores */
+body.thanks-mode .thanks-page img,
+body.thanks-mode .thanks-page picture,
+body.thanks-mode .thanks-page svg,
+body.thanks-mode .thanks-page canvas,
+body.thanks-mode .thanks-page video,
+body.thanks-mode .thanks-page iframe,
+body.thanks-mode .thanks-page [style*="background-image"]{
+  display:none!important;
+}
+body.thanks-mode .thanks-page a:has(img),
+body.thanks-mode .thanks-page a:has(picture),
+body.thanks-mode .thanks-page a:has(svg),
+body.thanks-mode .thanks-page [class*="image"],
+body.thanks-mode .thanks-page [class*="banner"],
+body.thanks-mode .thanks-page [class*="media"]{
+  display:none!important;
+}
+body.thanks-mode .thanks-page img,
+body.thanks-mode .thanks-page picture{
+  width:0!important;height:0!important;max-height:0!important;
+}
 .thanks-page h2{font:400 clamp(2rem,5vw,3rem)/1.15 Georgia,'Times New Roman',serif;color:#233b35;margin:0 0 16px}
 .thanks-page p{color:#68756d;max-width:560px;margin:12px auto;line-height:1.75}
 .thanks-teacher{display:block;margin:8px auto 14px;color:#315344;font-weight:700}
