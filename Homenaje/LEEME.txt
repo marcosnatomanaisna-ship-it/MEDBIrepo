@@ -1,0 +1,31 @@
+HOMENAJE A LOS PROFES — VERSIÓN SEPARADA
+
+Estructura:
+- index.html       Página pública del cuestionario (no contiene panel administrativo).
+- admin/index.html Panel privado, protegido por inicio de sesión Supabase.
+- vercel.json      Permite acceder al panel en /admin.
+
+Configuración ya incluida:
+- Proyecto Supabase: https://bidspboehirccwwyzfvi.supabase.co
+- Publishable key pública (segura para frontend con RLS activado).
+- UID autorizado para el panel privado.
+
+IMPORTANTE ANTES DE PUBLICAR:
+1. En Supabase, confirma que las políticas RLS que se configuraron están activas.
+2. En Authentication > Users, confirma que tu cuenta está confirmada y que el UID autorizado corresponde a tu usuario.
+3. No compartas la contraseña de Supabase.
+4. En Vercel, sube/despliega el contenido de esta carpeta como proyecto estático.
+5. Página pública: / ; Panel privado: /admin
+
+Seguridad:
+- El panel no aparece ni se enlaza desde el formulario público.
+- La autenticación y las políticas RLS de Supabase son las que protegen los datos; conocer /admin no basta para entrar.
+- La publishable key está diseñada para uso en navegador. Nunca añadas una service_role/secret key al HTML.
+
+NUEVA FUNCIÓN: RESÚMENES COLECTIVOS POR PROFESOR
+- El panel agrupa las respuestas por profesor.
+- Presenta recuentos de palabras, cualidades, frases y textos repetidos.
+- Conserva todas las respuestas originales dentro de un apartado desplegable.
+- Cada profesor tiene opciones para descargar un informe compatible con Word (.doc) o imprimir/guardar como PDF desde el navegador.
+- Los recuentos agrupan coincidencias de texto normalizadas (ignoran mayúsculas, tildes y signos). No interpretan automáticamente sinónimos; por ejemplo, “amable” y “simpático” siguen siendo respuestas distintas.
+- Los documentos se generan con los datos disponibles en el momento de descargarlos. Las respuestas nuevas aparecerán al volver a cargar el panel.
