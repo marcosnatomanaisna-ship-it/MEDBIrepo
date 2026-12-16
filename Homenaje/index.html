@@ -25,7 +25,7 @@ main{max-width:1120px;margin:-35px auto 55px;padding:0 20px;position:relative;z-
 h2{font:500 1.7rem Georgia,serif;color:var(--navy);margin:5px 0}
 .intro{color:var(--muted);margin:0;max-width:690px}
 .counter{border:1px solid var(--gold2);background:#fcfaf5;color:#92703a;border-radius:99px;padding:7px 12px;font-size:.75rem;font-weight:800;white-space:nowrap}
-.teacher-suggestions{display:none;max-height:240px;overflow-y:auto;border:1px solid #d8dcd5;border-top:0;background:#fff}.teacher-suggestion{display:block;width:100%;text-align:left;padding:11px 14px;border:0;border-bottom:1px solid #edf0eb;background:#fff;color:#26332f;cursor:pointer}.teacher-suggestion:hover,.teacher-suggestion:focus{background:#edf3ee;outline:none}.teacher-no-results{padding:12px 14px;color:#8a6558;font-size:14px}.teacher-error{display:none;color:#a34732;font-size:14px;margin:8px 0 0;font-weight:600}.teacher-missing select{border-color:#a34732;outline:2px solid rgba(163,71,50,.12)}
+.teacher-suggestions{display:none;max-height:240px;overflow-y:auto;border:1px solid #d8dcd5;border-top:0;background:#fff}.teacher-suggestion{display:block;width:100%;text-align:left;padding:11px 14px;border:0;border-bottom:1px solid #edf0eb;background:#fff;color:#26332f;cursor:pointer}.teacher-suggestion:hover,.teacher-suggestion:focus{background:#edf3ee;outline:none}.teacher-no-results{padding:12px 14px;color:#8a6558;font-size:14px}.teacher-error{display:none;color:#a34732;font-size:14px;margin:8px 0 0;font-weight:600}.teacher-missing .teacher-search{border-color:#a34732;outline:2px solid rgba(163,71,50,.12)}
 .teacher-search-label{display:block;color:#66758a;font-size:.82rem;font-weight:700;margin:0 0 6px}.teacher-search{margin-bottom:9px}
 .field{margin-top:22px}.field label,.field legend{display:block;color:#243a58;font-weight:800;margin-bottom:8px}
 input[type=text],select,textarea{width:100%;border:1px solid #d9dee6;border-radius:9px;background:#fff;padding:12px 14px;color:var(--ink);outline:none;transition:.15s}
@@ -196,7 +196,7 @@ $('teacherSearch').addEventListener('focus',()=>{if($('teacherSearch').value.tri
 $('teacher').addEventListener('change',()=>{const field=$('teacher').closest('.field');field.classList.remove('teacher-missing');$('teacherError').style.display='none';updateGender()});
 $('addQual').onclick=()=>addCustom('newQual',Q,'qualities','qualities');
 $('saveResponse').onclick=async()=>{
- if(!v('teacher')){const field=$('teacher').closest('.field');field.classList.add('teacher-missing');$('teacherError').style.display='block';$('teacher').scrollIntoView({behavior:'smooth',block:'center'});$('teacher').focus({preventScroll:true});return}
+ if(!v('teacher')){const field=$('teacherSearch').closest('.field');field.classList.add('teacher-missing');$('teacherError').style.display='block';$('teacherSearch').scrollIntoView({behavior:'smooth',block:'center'});setTimeout(()=>$('teacherSearch').focus({preventScroll:true}),450);return}
  const teacher=teachers.find(t=>t.id===v('teacher'));
  if(!teacher){alert('El profesor seleccionado ya no está disponible. Actualiza la página.');return}
  const r={teacher_id:teacher.id,student_name:v('student')||null,adjectives:chosen.adjectives,repeated_phrase:v('phrase')||null,notable_detail:v('detail')||null,qualities:[...chosen.qualities,...(v('qualText')?[v('qualText')]:[])],anecdote:v('story')||null,life_lesson:v('lesson')||null,personal_message:v('message')||null};
