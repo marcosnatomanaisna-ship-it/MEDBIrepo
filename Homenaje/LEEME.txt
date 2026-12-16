@@ -29,3 +29,13 @@ NUEVA FUNCIÓN: RESÚMENES COLECTIVOS POR PROFESOR
 - Cada profesor tiene opciones para descargar un informe compatible con Word (.doc) o imprimir/guardar como PDF desde el navegador.
 - Los recuentos agrupan coincidencias de texto normalizadas (ignoran mayúsculas, tildes y signos). No interpretan automáticamente sinónimos; por ejemplo, “amable” y “simpático” siguen siendo respuestas distintas.
 - Los documentos se generan con los datos disponibles en el momento de descargarlos. Las respuestas nuevas aparecerán al volver a cargar el panel.
+
+
+ACTUALIZACIÓN DE GÉNERO DE PROFESORES
+Antes de desplegar esta versión, abre Supabase > SQL Editor y ejecuta el contenido de ACTUALIZAR_SUPABASE.sql. Esto añade el campo de género a la tabla teachers. Después sustituye en GitHub Homenaje/index.html y Homenaje/admin/index.html. Al añadir cada docente en el panel, selecciona Masculino o Femenino. En el cuestionario, los adjetivos aparecerán automáticamente en masculino o femenino según el profesor seleccionado. Los profesores ya existentes quedan inicialmente como masculinos; corrige las profesoras desde SQL con el ejemplo incluido en el archivo.
+
+
+ACTUALIZACIÓN: CONFIRMACIÓN DE ENVÍO
+Después de enviar correctamente el cuestionario, la página cambia a una pantalla de agradecimiento con una ilustración. El formulario desaparece para evitar que el estudiante crea que todavía no lo envió. Solo si pulsa expresamente “Enviar otra respuesta” se recarga el cuestionario.
+
+Para publicar esta mejora, sustituye únicamente Homenaje/index.html en GitHub. No cambies admin/index.html, vercel.json ni la configuración de Supabase.
