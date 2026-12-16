@@ -102,10 +102,10 @@ input[type=text],input[type=email],input[type=password],select,textarea{border-r
 
 </style></head><body>
 <header class="hero"><div class="hero-inner">
-<div class="brand"><span class="brand-mark">H</span> Día del Educador</div>
+<div class="brand"><span class="brand-mark">H</span> Día del Educador Cubano</div>
 <h1>Homenaje a los <span>profes</span></h1>
 <p>Un homenaje hecho con cariño por los estudiantes a quienes dejan huella dentro y fuera del aula. Comparte un recuerdo, una frase o una enseñanza que merece ser recordada.</p>
-<div class="eventline">Día del Educador · 22 de diciembre</div>
+<div class="eventline">Día del Educador Cubano · 22 de diciembre</div>
 </div></header><main>
 <section class="card" id="adminGate" style="max-width:520px;margin:28px auto">
  <div class="kicker">Acceso reservado</div><h2>Panel del administrador</h2>
@@ -207,7 +207,7 @@ function exportTeacher(name,mode){
   ? `<h2>Respuestas originales completas</h2><p>Se incluyen las ${rs.length} respuestas recibidas para este profesor, conservando el contenido de cada una de las siete preguntas.</p>${originals||'<p>Aún no hay respuestas.</p>'}`
   : `<p>Este resumen se basa en ${rs.length} respuesta(s). Los recuentos agrupan coincidencias de texto normalizadas (mayúsculas, tildes y signos); no interpretan sinónimos automáticamente.</p>${block('Palabras más utilizadas para describirlo',freq(rs.flatMap(r=>r.adjectives||[])))}${block('Cualidades más destacadas',freq(rs.flatMap(r=>r.qualities||[])))}${block('Frases que más recuerdan',freq(rs.map(r=>r.repeated_phrase)))}${block('Detalles y costumbres mencionados',freq(rs.map(r=>r.notable_detail)))}${block('Enseñanzas mencionadas',freq(rs.map(r=>r.life_lesson)))}`;
  const heading=isFull?'Respuestas completas':'Resumen colectivo';
- const html=`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>${heading} - ${safe(name)}</title>${baseStyle}</head><body><h1>Homenaje a ${safe(name)}</h1><p class="muted">Día del Educador · ${heading} · ${rs.length} respuesta(s)</p>${content}</body></html>`;
+ const html=`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>${heading} - ${safe(name)}</title>${baseStyle}</head><body><h1>Homenaje a ${safe(name)}</h1><p class="muted">Día del Educador Cubano · ${heading} · ${rs.length} respuesta(s)</p>${content}</body></html>`;
  const filename=`${isFull?'Respuestas_completas':'Resumen'}_${name.replace(/[^\p{L}\p{N}-]+/gu,'_')}`;
  if(mode.endsWith('word')){const blob=new Blob(['\ufeff',html],{type:'application/msword'});download(filename+'.doc',blob,'application/msword');}
  else {const w=window.open('','_blank');if(!w){alert('Permite las ventanas emergentes para guardar el PDF.');return}w.document.open();w.document.write(html);w.document.close();w.focus();setTimeout(()=>w.print(),400)}
