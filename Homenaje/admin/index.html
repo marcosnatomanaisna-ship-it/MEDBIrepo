@@ -182,10 +182,21 @@ async function loadTeachers(){
  $('teacherList').innerHTML=teachers.map(t=>`<div class="teacherrow"><strong>${safe(t.name)} <span class="note">· ${t.gender==='female'?'Profesora':'Profesor'}</span>${t.active?'':' (inactivo)'}</strong><button class="btn red" style="padding:7px 10px;font-size:.78rem" data-del="${safe(t.id)}">Eliminar</button></div>`).join('')||'<p class="note">Aún no hay profesores añadidos.</p>';
  $('teacherList').querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{
    const id=b.dataset.del;
-   if(responses.some(r=>r.teacher_id===id)){alert('Este profesor ya tiene respuestas asociadas. No lo elimines para conservar el historial.');return}
-   if(!confirm('¿Eliminar este profesor?'))return;
-   const {error}=await supabase.from('teachers').delete().eq('id',id);
-   if(error){alert('No se pudo eliminar: '+error.message);return}await loadTeachers();renderReports();
+   const teacher=teachers.find(t=>t.id===id);
+   const linked=responses.filter(r=>r.teacher_id===id);
+   const count=linked.length;
+   const warning=count
+     ? `\n\nTambién se eliminarán DEFINITIVAMENTE ${count} respuesta(s) asociada(s). Esta acción no se puede deshacer.`
+     : '\n\nEste profesor no tiene respuestas asociadas.';
+   if(!confirm(`¿Eliminar a ${teacher?.name||'este profesor'}?${warning}`))return;
+   b.disabled=true;b.textContent='Eliminando…';
+   if(count){
+     const {error:responseError}=await supabase.from('responses').delete().eq('teacher_id',id);
+     if(responseError){alert('No se pudieron eliminar las respuestas: '+responseError.message+'\nEl profesor se ha conservado.');b.disabled=false;b.textContent='Eliminar';return}
+   }
+   const {error:teacherError}=await supabase.from('teachers').delete().eq('id',id);
+   if(teacherError){alert('Las respuestas asociadas ya fueron eliminadas, pero no se pudo eliminar el profesor: '+teacherError.message+'\nPuedes volver a intentarlo.');await loadResponses();await loadTeachers();return}
+   await loadResponses();await loadTeachers();renderReports();
  });
 }
 async function loadResponses(){
