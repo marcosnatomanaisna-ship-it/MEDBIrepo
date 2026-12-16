@@ -147,8 +147,8 @@ footer{color:#858c85;font-size:.75rem;letter-spacing:.015em}
 <div class="q"><div class="qnum">PREGUNTA 03</div><p class="qtitle">¿Qué cosa de este profe te llama la atención?</p><p class="qdesc">Puede ser cómo se viste, cómo camina, algún gesto o alguna manía.</p><textarea id="detail" placeholder="Describe ese detalle…"></textarea></div>
 <div class="q"><div class="qnum">PREGUNTA 04</div><p class="qtitle">¿Qué cualidad lo hace especial como profesor?</p><p class="qdesc">Por ejemplo, su paciencia, su humor o cómo explica las cosas. Puedes elegir varias.</p><div class="chips" id="qualities"></div><div class="addrow"><input id="newQual" type="text" placeholder="Añadir otra cualidad"><button class="btn light" id="addQual">Añadir</button></div><textarea class="short" id="qualText" style="margin-top:10px" placeholder="Si deseas, explica tu elección…"></textarea></div>
 <div class="q"><div class="qnum">PREGUNTA 05</div><p class="qtitle">¿Recuerdas alguna anécdota o momento divertido en su clase?</p><p class="qdesc">Algo que haya pasado y que todos recuerden.</p><textarea id="story" placeholder="Cuéntanos ese momento…"></textarea></div>
-<div class="q"><div class="qnum">PREGUNTA 06</div><p class="qtitle">¿Qué te ha enseñado este profe que no viene en los libros?</p><p class="qdesc">Alguna lección de vida o un consejo que se te quedó.</p><textarea id="lesson" placeholder="Escribe esa lección o consejo…"></textarea></div>
-<div class="q"><div class="qnum">PREGUNTA 07</div><p class="qtitle">Si pudieras decirle una sola cosa a este profe, ¿qué le dirías?</p><p class="qdesc">Algo corto, de corazón.</p><textarea id="message" placeholder="Tu mensaje para el profesor…"></textarea></div>
+<div class="q"><div class="qnum">PREGUNTA 06</div><p class="qtitle">¿Qué te ha enseñado este/a profe que no viene en los libros?</p><p class="qdesc">Alguna lección de vida o un consejo que se te quedó.</p><textarea id="lesson" placeholder="Escribe esa lección o consejo…"></textarea></div>
+<div class="q"><div class="qnum">PREGUNTA 07</div><p class="qtitle">Si pudieras decirle una sola cosa a este profe, ¿qué le dirías?</p><p class="qdesc">Algo corto, de corazón.</p><textarea id="message" placeholder="Tu mensaje para el/la profesor/a…"></textarea></div>
 <div class="actions"><button class="btn gold" id="saveResponse">Enviar respuestas</button><button class="btn light" id="reset">Limpiar</button></div>
 <div class="success" id="saved">¡Gracias! Tu respuesta se ha enviado correctamente.</div>
 </section></main>
@@ -161,7 +161,7 @@ const supabase=createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
 
 let teachers=[];
 let chosen={adjectives:[],qualities:[]};
-const A=['Paciente','Divertido','Exigente','Amable','Responsable','Creativo','Cercano','Inspirador','Justo','Organizado','Alegre','Comprensivo','Estricto','Motivador','Respetuoso','Carismático','Humilde','Apasionado','Disciplinado','Atento'];
+const A=['Paciente','Divertido/a','Exigente','Amable','Responsable','Creativo/a','Cercano/a','Inspirador/a','Justo/a','Organizado/a','Alegre','Comprensivo/a','Estricto/a','Motivador/a','Respetuoso/a','Carismático/a','Humilde','Apasionado/a','Disciplinado/a','Atento/a'];
 const Q=['Paciencia','Sentido del humor','Claridad al explicar','Capacidad de motivar','Empatía','Dedicación','Justicia','Disponibilidad','Creatividad','Exigencia','Vocación','Comprensión','Respeto','Compromiso'];
 const $=id=>document.getElementById(id), v=id=>$(id).value.trim();
 function safe(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
