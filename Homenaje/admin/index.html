@@ -57,6 +57,49 @@ textarea{min-height:110px;resize:vertical}.short{min-height:76px}
 footer{text-align:center;color:#8c95a3;padding:0 15px 28px;font-size:.78rem}
 @media(max-width:640px){.hero-inner{padding:26px 20px 65px}.cardhead{display:block}.counter{display:inline-block;margin-top:12px}.stats{grid-template-columns:1fr 1fr}.addrow{flex-direction:column}.addrow .btn{width:100%}}
 @media print{.hero,.nav,.actions,.field,.note,footer{display:none!important}body{background:white}main{margin:0;padding:0}.card{box-shadow:none;border:0}.result{break-inside:avoid}}
+
+/* Refinamiento visual profesional del panel */
+.hero-inner{max-width:980px;text-align:center;padding-top:34px;padding-bottom:70px}
+.brand,.eventline{justify-content:center}
+.eventline:before{display:none}
+.hero h1{margin:22px auto 12px}
+.hero p{margin:0 auto}
+main{max-width:980px;padding:0 22px;margin-top:-36px}
+#adminGate{max-width:560px!important;margin:26px auto!important;text-align:left}
+#adminGate h2{font-size:clamp(1.65rem,4vw,2rem)}
+#adminGate .actions{justify-content:center}
+#adminContent{padding:clamp(20px,4vw,38px)}
+#adminContent>.cardhead{align-items:center}
+#adminContent>.cardhead>div{max-width:680px}
+#adminContent>.cardhead h2{font-size:clamp(1.7rem,4vw,2.1rem)}
+#adminContent>.cardhead .counter{margin-top:4px}
+.stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:24px 0 30px}
+.stat{background:#fbfaf7;border-radius:13px;padding:20px;text-align:center;border-color:#e8e3d9}
+.stat strong{font-size:2.25rem;margin-bottom:3px}
+.section-title{font-size:1.45rem;margin:30px 0 7px;padding-top:21px;border-top:1px solid #ece9e2}
+#teacherList{margin-top:13px;padding:12px 16px;background:#fbfaf7;border:1px solid #ece8df;border-radius:12px}
+.addrow{max-width:760px;margin-top:14px}
+.addrow input{border-radius:10px}
+.addrow .btn{border-radius:10px;white-space:nowrap}
+#reports{margin-top:15px}
+.result{background:#fff;border:1px solid #e5e2db;border-radius:15px;padding:clamp(16px,3vw,24px);margin:16px 0;box-shadow:0 7px 22px rgba(20,36,59,.045)}
+.resulthead{padding-bottom:13px;border-bottom:1px solid #eeeae2}
+.result h3{font-size:1.35rem}
+.summary-block{padding:16px 17px;margin-top:13px;background:#fbfaf7;border-color:#eee8dc;border-radius:12px}
+.summary-block h4{font-size:1.05rem}
+.tag{background:#f1eee7;border:1px solid #e8e0d1;padding:6px 10px}
+.report-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:18px}
+.report-actions button{border-radius:9px;padding:11px 12px;min-height:44px;text-align:center}
+.report-actions button:hover{background:#f7f4ee;border-color:#c6a56a}
+.individuals{margin-top:15px;padding:0 13px;border:1px solid #e9e5dc;border-radius:10px;background:#fff}
+.individuals summary{padding:13px 0}
+.actions{justify-content:center;border-top:1px solid #ece9e2;padding-top:22px}
+.actions .btn{border-radius:9px}
+input[type=text],input[type=email],input[type=password],select,textarea{border-radius:10px}
+.btn{border-radius:10px;min-height:44px}
+@media(max-width:640px){.hero-inner{padding:25px 18px 62px}.hero h1{font-size:2.45rem}main{padding:0 13px}#adminContent{padding:20px 16px}.cardhead{display:flex;flex-direction:column;align-items:flex-start}.stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.stat{padding:14px 9px}.stat strong{font-size:1.9rem}.addrow{flex-direction:column}.addrow .btn{width:100%}.report-actions{grid-template-columns:1fr}.resulthead{align-items:flex-start;flex-direction:column;gap:7px}.actions{flex-direction:column}.actions .btn{width:100%}}
+@media print{.report-actions,.individuals summary{display:none!important}.result{box-shadow:none}}
+
 </style></head><body>
 <header class="hero"><div class="hero-inner">
 <div class="brand"><span class="brand-mark">H</span> Día del Educador</div>
@@ -139,7 +182,7 @@ function reportHtml(name,rs){
  ${section('Gestos, costumbres y detalles mencionados',details)}
  ${section('Enseñanzas que más se repiten',lessons)}
  <div class="summary-block"><h4>Anécdotas y mensajes de los estudiantes</h4><p><b>Anécdotas compartidas:</b> ${anecdotes.length} respuesta(s) recibida(s). Se conservan completas en el apartado de respuestas originales.</p><p><b>Mensajes personales:</b> ${messages.length} respuesta(s) recibida(s). Se conservan completas en el apartado de respuestas originales.</p></div>
- <div class="report-actions"><button type="button" data-word="${safe(name)}">Descargar resumen para Word</button><button type="button" data-print="${safe(name)}">Imprimir / Guardar PDF</button></div>
+ <div class="report-actions"><button type="button" data-summary-word="${safe(name)}">Descargar resumen (Word)</button><button type="button" data-summary-pdf="${safe(name)}">Descargar resumen (PDF)</button><button type="button" data-full-word="${safe(name)}">Descargar respuestas completas (Word)</button><button type="button" data-full-pdf="${safe(name)}">Descargar respuestas completas (PDF)</button></div>
  <details class="individuals"><summary>Consultar las ${rs.length} respuestas originales completas</summary>${individual||'<p class="note">Todavía no hay respuestas.</p>'}</details></article>`;
 }
 function renderReports(){
@@ -148,17 +191,26 @@ function renderReports(){
  $('nCovered').textContent=Object.keys(groups).length;
  const names=[...new Set([...teachers.map(t=>t.name),...Object.keys(groups)])].sort((a,b)=>a.localeCompare(b,'es'));
  $('reports').innerHTML=names.map(name=>reportHtml(name,groups[name]||[])).join('')||'<p class="note">Añade profesores para comenzar.</p>';
- $('reports').querySelectorAll('[data-word]').forEach(b=>b.onclick=()=>exportTeacher(b.dataset.word,'word'));
- $('reports').querySelectorAll('[data-print]').forEach(b=>b.onclick=()=>exportTeacher(b.dataset.print,'print'));
+ $('reports').querySelectorAll('[data-summary-word]').forEach(b=>b.onclick=()=>exportTeacher(b.dataset.summaryWord,'summary-word'));
+ $('reports').querySelectorAll('[data-summary-pdf]').forEach(b=>b.onclick=()=>exportTeacher(b.dataset.summaryPdf,'summary-pdf'));
+ $('reports').querySelectorAll('[data-full-word]').forEach(b=>b.onclick=()=>exportTeacher(b.dataset.fullWord,'full-word'));
+ $('reports').querySelectorAll('[data-full-pdf]').forEach(b=>b.onclick=()=>exportTeacher(b.dataset.fullPdf,'full-pdf'));
 }
 function exportTeacher(name,mode){
  const rs=responses.filter(r=>r.teacher_name===name);
  const freq=(values)=>{const m=new Map();values.filter(Boolean).forEach(v=>{const label=String(v).trim(),k=norm(label);if(k){const x=m.get(k)||{label,count:0};x.count++;m.set(k,x)}});return [...m.values()].sort((a,b)=>b.count-a.count)};
  const block=(title,items)=>`<h2>${title}</h2><ul>${items.slice(0,10).map(x=>`<li>${safe(x.label)} — ${x.count} mención(es)</li>`).join('')||'<li>Sin respuestas todavía.</li>'}</ul>`;
- const originals=rs.map((r,i)=>`<section><h3>Respuesta ${i+1}${r.student_name?' · '+safe(r.student_name):' · Anónima'}</h3>${[['En tres palabras',(r.adjectives||[]).join(', ')],['Frase habitual',r.repeated_phrase],['Detalle particular',r.notable_detail],['Cualidades',(r.qualities||[]).join(', ')],['Anécdota',r.anecdote],['Enseñanza',r.life_lesson],['Mensaje',r.personal_message]].filter(x=>x[1]).map(x=>`<p><b>${x[0]}:</b> ${safe(x[1])}</p>`).join('')}</section>`).join('');
- const html=`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Homenaje a ${safe(name)}</title><style>body{font:15px/1.6 Arial,sans-serif;color:#263449;max-width:850px;margin:35px auto;padding:0 22px}h1{font: bold 30px Georgia;color:#14243b}h2{font: bold 19px Georgia;color:#14243b;border-bottom:1px solid #ddd;padding-bottom:5px;margin-top:25px}h3{color:#6c5735}section{border-top:1px solid #ddd;padding:10px 0;break-inside:avoid}.muted{color:#68778a}li{margin:5px 0}@media print{body{margin:12mm auto}}</style></head><body><h1>Homenaje a ${safe(name)}</h1><p class="muted">Día del Educador · Resumen colectivo de ${rs.length} respuesta(s)</p><p>Este informe reúne las respuestas recibidas. Las menciones cuentan las coincidencias de palabras o textos iguales o muy similares tras normalizar tildes y signos; no se inventan testimonios.</p>${block('Palabras más utilizadas para describirlo',freq(rs.flatMap(r=>r.adjectives||[])))}${block('Cualidades más destacadas',freq(rs.flatMap(r=>r.qualities||[])))}${block('Frases que más recuerdan',freq(rs.map(r=>r.repeated_phrase)))}${block('Detalles y costumbres mencionados',freq(rs.map(r=>r.notable_detail)))}${block('Enseñanzas mencionadas',freq(rs.map(r=>r.life_lesson)))}<h2>Respuestas originales completas</h2>${originals||'<p>Aún no hay respuestas.</p>'}</body></html>`;
- if(mode==='word'){const blob=new Blob(['\ufeff',html],{type:'application/msword'});download('Homenaje_'+name.replace(/[^\p{L}\p{N}-]+/gu,'_')+'.doc',blob,'application/msword');}
- else {const w=window.open('','_blank');if(!w){alert('Permite las ventanas emergentes para imprimir el informe.');return}w.document.open();w.document.write(html);w.document.close();w.focus();setTimeout(()=>w.print(),400)}
+ const originals=rs.map((r,i)=>`<section><h3>Respuesta ${i+1}${r.student_name?' · '+safe(r.student_name):' · Anónima'}</h3>${[['En tres palabras',(r.adjectives||[]).join(', ')],['Frase habitual',r.repeated_phrase],['Detalle particular',r.notable_detail],['Cualidades',(r.qualities||[]).join(', ')],['Anécdota',r.anecdote],['Enseñanza',r.life_lesson],['Mensaje',r.personal_message]].map(x=>`<p><b>${x[0]}:</b> ${x[1]?safe(x[1]):'<span class="muted">Sin respuesta</span>'}</p>`).join('')}</section>`).join('');
+ const baseStyle=`<style>body{font:15px/1.6 Arial,sans-serif;color:#263449;max-width:850px;margin:35px auto;padding:0 22px}h1{font:bold 30px Georgia;color:#14243b}h2{font:bold 19px Georgia;color:#14243b;border-bottom:1px solid #ddd;padding-bottom:5px;margin-top:25px}h3{color:#6c5735}section{border-top:1px solid #ddd;padding:10px 0;break-inside:avoid}.muted{color:#68778a}li{margin:5px 0}@media print{body{margin:12mm auto}}</style>`;
+ const isFull=mode.startsWith('full');
+ const content=isFull
+  ? `<h2>Respuestas originales completas</h2><p>Se incluyen las ${rs.length} respuestas recibidas para este profesor, conservando el contenido de cada una de las siete preguntas.</p>${originals||'<p>Aún no hay respuestas.</p>'}`
+  : `<p>Este resumen se basa en ${rs.length} respuesta(s). Los recuentos agrupan coincidencias de texto normalizadas (mayúsculas, tildes y signos); no interpretan sinónimos automáticamente.</p>${block('Palabras más utilizadas para describirlo',freq(rs.flatMap(r=>r.adjectives||[])))}${block('Cualidades más destacadas',freq(rs.flatMap(r=>r.qualities||[])))}${block('Frases que más recuerdan',freq(rs.map(r=>r.repeated_phrase)))}${block('Detalles y costumbres mencionados',freq(rs.map(r=>r.notable_detail)))}${block('Enseñanzas mencionadas',freq(rs.map(r=>r.life_lesson)))}`;
+ const heading=isFull?'Respuestas completas':'Resumen colectivo';
+ const html=`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>${heading} - ${safe(name)}</title>${baseStyle}</head><body><h1>Homenaje a ${safe(name)}</h1><p class="muted">Día del Educador · ${heading} · ${rs.length} respuesta(s)</p>${content}</body></html>`;
+ const filename=`${isFull?'Respuestas_completas':'Resumen'}_${name.replace(/[^\p{L}\p{N}-]+/gu,'_')}`;
+ if(mode.endsWith('word')){const blob=new Blob(['\ufeff',html],{type:'application/msword'});download(filename+'.doc',blob,'application/msword');}
+ else {const w=window.open('','_blank');if(!w){alert('Permite las ventanas emergentes para guardar el PDF.');return}w.document.open();w.document.write(html);w.document.close();w.focus();setTimeout(()=>w.print(),400)}
 }
 async function showPanel(){
  $('adminGate').classList.add('hidden');$('adminContent').classList.remove('hidden');
