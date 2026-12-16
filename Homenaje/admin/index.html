@@ -53,7 +53,7 @@ textarea{min-height:110px;resize:vertical}.short{min-height:76px}
 .resulthead{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .count{font-size:.78rem;color:#8b7148;background:#f8f3e9;padding:5px 9px;border-radius:99px;font-weight:800}
 .barline{display:flex;justify-content:space-between;font-size:.86rem;margin:9px 0 4px}.bar{height:7px;background:#eef0f3;border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:#b28d54;border-radius:99px}
-.answer{padding:10px 0;border-top:1px solid #f0eee9}.answer b{display:block;color:#526176;font-size:.78rem;margin-bottom:3px}.answer p{margin:0;white-space:pre-wrap}
+.answer{padding:10px 0;border-top:1px solid #f0eee9}.answer b{display:block;color:#526176;font-size:.78rem;margin-bottom:3px}.answer p{margin:0;white-space:pre-wrap}.summary-block{margin-top:15px;padding:14px;background:#fcfaf5;border:1px solid #eee5d5;border-radius:10px}.summary-block h4{margin:0 0 8px;color:#243a58;font:600 1rem Georgia,serif}.summary-block p{margin:6px 0}.taglist{display:flex;flex-wrap:wrap;gap:7px}.tag{background:#f1eee7;border-radius:99px;padding:5px 9px;font-size:.82rem}.report-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.report-actions button{border:1px solid #d9dee6;border-radius:8px;background:#fff;color:#31445f;padding:9px 12px;font-weight:750}.individuals{margin-top:15px}.individuals summary{cursor:pointer;color:#536176;font-weight:800;padding:10px 0}
 footer{text-align:center;color:#8c95a3;padding:0 15px 28px;font-size:.78rem}
 @media(max-width:640px){.hero-inner{padding:26px 20px 65px}.cardhead{display:block}.counter{display:inline-block;margin-top:12px}.stats{grid-template-columns:1fr 1fr}.addrow{flex-direction:column}.addrow .btn{width:100%}}
 @media print{.hero,.nav,.actions,.field,.note,footer{display:none!important}body{background:white}main{margin:0;padding:0}.card{box-shadow:none;border:0}.result{break-inside:avoid}}
@@ -111,26 +111,54 @@ async function loadResponses(){
  if(error){alert('No se pudieron cargar las respuestas: '+error.message);return}
  responses=(data||[]).map(r=>({...r,teacher_name:r.teachers?.name||'Profesor sin nombre'}));renderReports();
 }
+function norm(s){return String(s||'').toLocaleLowerCase('es').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\p{L}\p{N}\s]/gu,' ').replace(/\s+/g,' ').trim()}
+function frequency(values){const m=new Map();values.filter(Boolean).forEach(x=>{const label=String(x).trim();if(!label)return;const key=norm(label);if(!key)return;const old=m.get(key);m.set(key,{label:old?.label||label,count:(old?.count||0)+1})});return [...m.values()].sort((a,b)=>b.count-a.count||a.label.localeCompare(b.label,'es'))}
+function listTags(items,max=6){return items.slice(0,max).map(x=>`<span class="tag">${safe(x.label)} · <b>${x.count}</b></span>`).join('')||'<span class="note">Aún no hay suficientes respuestas.</span>'}
+function reportHtml(name,rs){
+ const adjectives=frequency(rs.flatMap(r=>r.adjectives||[]));
+ const qualities=frequency(rs.flatMap(r=>r.qualities||[]));
+ const phrases=frequency(rs.map(r=>r.repeated_phrase));
+ const details=frequency(rs.map(r=>r.notable_detail));
+ const lessons=frequency(rs.map(r=>r.life_lesson));
+ const anecdotes=rs.map(r=>r.anecdote).filter(Boolean);
+ const messages=rs.map(r=>r.personal_message).filter(Boolean);
+ const individual=rs.map((r,i)=>`<div class="answer"><b>RESPUESTA ${i+1}${r.student_name?' · '+safe(r.student_name):' · ANÓNIMA'}</b>
+ ${r.adjectives?.length?`<p><b>En tres palabras:</b> ${r.adjectives.map(safe).join(', ')}</p>`:''}
+ ${r.repeated_phrase?`<p><b>Frase habitual:</b> ${safe(r.repeated_phrase)}</p>`:''}
+ ${r.notable_detail?`<p><b>Detalle particular:</b> ${safe(r.notable_detail)}</p>`:''}
+ ${r.qualities?.length?`<p><b>Cualidad:</b> ${r.qualities.map(safe).join(', ')}</p>`:''}
+ ${r.anecdote?`<p><b>Anécdota:</b> ${safe(r.anecdote)}</p>`:''}
+ ${r.life_lesson?`<p><b>Lección de vida:</b> ${safe(r.life_lesson)}</p>`:''}
+ ${r.personal_message?`<p><b>Mensaje:</b> ${safe(r.personal_message)}</p>`:''}</div>`).join('');
+ const section=(title,items)=>`<div class="summary-block"><h4>${title}</h4><div class="taglist">${listTags(items)}</div></div>`;
+ return `<article class="result" data-report-name="${safe(name)}"><div class="resulthead"><h3>${safe(name)}</h3><span class="count">${rs.length} respuesta(s)</span></div>
+ <p class="note">Resumen colectivo basado en las respuestas recibidas. Los números indican cuántas veces aparece cada respuesta o expresión.</p>
+ ${section('¿Cómo lo describen sus estudiantes?',adjectives)}
+ ${section('Cualidades más destacadas',qualities)}
+ ${section('Frases que más recuerdan',phrases)}
+ ${section('Gestos, costumbres y detalles mencionados',details)}
+ ${section('Enseñanzas que más se repiten',lessons)}
+ <div class="summary-block"><h4>Anécdotas y mensajes de los estudiantes</h4><p><b>Anécdotas compartidas:</b> ${anecdotes.length} respuesta(s) recibida(s). Se conservan completas en el apartado de respuestas originales.</p><p><b>Mensajes personales:</b> ${messages.length} respuesta(s) recibida(s). Se conservan completas en el apartado de respuestas originales.</p></div>
+ <div class="report-actions"><button type="button" data-word="${safe(name)}">Descargar resumen para Word</button><button type="button" data-print="${safe(name)}">Imprimir / Guardar PDF</button></div>
+ <details class="individuals"><summary>Consultar las ${rs.length} respuestas originales completas</summary>${individual||'<p class="note">Todavía no hay respuestas.</p>'}</details></article>`;
+}
 function renderReports(){
  $('nResponses').textContent=responses.length;
  const groups={};responses.forEach(r=>(groups[r.teacher_name]??=[]).push(r));
  $('nCovered').textContent=Object.keys(groups).length;
  const names=[...new Set([...teachers.map(t=>t.name),...Object.keys(groups)])].sort((a,b)=>a.localeCompare(b,'es'));
- $('reports').innerHTML=names.map(name=>{
-  const rs=groups[name]||[],freq={};rs.forEach(r=>[...(r.adjectives||[]),...(r.qualities||[])].forEach(w=>freq[w]=(freq[w]||0)+1));
-  const words=Object.entries(freq).sort((a,b)=>b[1]-a[1]);
-  const body=rs.map((r,i)=>`<div class="answer"><b>RESPUESTA ${i+1}${r.student_name?' · '+safe(r.student_name):' · ANÓNIMA'}</b>
-  ${r.adjectives?.length?`<p><b>En tres palabras:</b> ${r.adjectives.map(safe).join(', ')}</p>`:''}
-  ${r.repeated_phrase?`<p><b>Frase habitual:</b> ${safe(r.repeated_phrase)}</p>`:''}
-  ${r.notable_detail?`<p><b>Detalle particular:</b> ${safe(r.notable_detail)}</p>`:''}
-  ${r.qualities?.length?`<p><b>Cualidad:</b> ${r.qualities.map(safe).join(', ')}</p>`:''}
-  ${r.anecdote?`<p><b>Anécdota:</b> ${safe(r.anecdote)}</p>`:''}
-  ${r.life_lesson?`<p><b>Lección de vida:</b> ${safe(r.life_lesson)}</p>`:''}
-  ${r.personal_message?`<p><b>Mensaje:</b> ${safe(r.personal_message)}</p>`:''}</div>`).join('');
-  return `<article class="result"><div class="resulthead"><h3>${safe(name)}</h3><span class="count">${rs.length} respuesta(s)</span></div>
-  ${words.length?'<p class="note">Palabras y cualidades más elegidas</p>'+words.slice(0,10).map(([w,n])=>`<div class="barline"><span>${safe(w)}</span><strong>${n}</strong></div><div class="bar"><i style="width:${Math.max(4,n/rs.length*100)}%"></i></div>`).join(''):''}
-  ${body||'<p class="note">Todavía no hay respuestas para este profesor.</p>'}</article>`;
- }).join('')||'<p class="note">Añade profesores para comenzar.</p>';
+ $('reports').innerHTML=names.map(name=>reportHtml(name,groups[name]||[])).join('')||'<p class="note">Añade profesores para comenzar.</p>';
+ $('reports').querySelectorAll('[data-word]').forEach(b=>b.onclick=()=>exportTeacher(b.dataset.word,'word'));
+ $('reports').querySelectorAll('[data-print]').forEach(b=>b.onclick=()=>exportTeacher(b.dataset.print,'print'));
+}
+function exportTeacher(name,mode){
+ const rs=responses.filter(r=>r.teacher_name===name);
+ const freq=(values)=>{const m=new Map();values.filter(Boolean).forEach(v=>{const label=String(v).trim(),k=norm(label);if(k){const x=m.get(k)||{label,count:0};x.count++;m.set(k,x)}});return [...m.values()].sort((a,b)=>b.count-a.count)};
+ const block=(title,items)=>`<h2>${title}</h2><ul>${items.slice(0,10).map(x=>`<li>${safe(x.label)} — ${x.count} mención(es)</li>`).join('')||'<li>Sin respuestas todavía.</li>'}</ul>`;
+ const originals=rs.map((r,i)=>`<section><h3>Respuesta ${i+1}${r.student_name?' · '+safe(r.student_name):' · Anónima'}</h3>${[['En tres palabras',(r.adjectives||[]).join(', ')],['Frase habitual',r.repeated_phrase],['Detalle particular',r.notable_detail],['Cualidades',(r.qualities||[]).join(', ')],['Anécdota',r.anecdote],['Enseñanza',r.life_lesson],['Mensaje',r.personal_message]].filter(x=>x[1]).map(x=>`<p><b>${x[0]}:</b> ${safe(x[1])}</p>`).join('')}</section>`).join('');
+ const html=`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Homenaje a ${safe(name)}</title><style>body{font:15px/1.6 Arial,sans-serif;color:#263449;max-width:850px;margin:35px auto;padding:0 22px}h1{font: bold 30px Georgia;color:#14243b}h2{font: bold 19px Georgia;color:#14243b;border-bottom:1px solid #ddd;padding-bottom:5px;margin-top:25px}h3{color:#6c5735}section{border-top:1px solid #ddd;padding:10px 0;break-inside:avoid}.muted{color:#68778a}li{margin:5px 0}@media print{body{margin:12mm auto}}</style></head><body><h1>Homenaje a ${safe(name)}</h1><p class="muted">Día del Educador · Resumen colectivo de ${rs.length} respuesta(s)</p><p>Este informe reúne las respuestas recibidas. Las menciones cuentan las coincidencias de palabras o textos iguales o muy similares tras normalizar tildes y signos; no se inventan testimonios.</p>${block('Palabras más utilizadas para describirlo',freq(rs.flatMap(r=>r.adjectives||[])))}${block('Cualidades más destacadas',freq(rs.flatMap(r=>r.qualities||[])))}${block('Frases que más recuerdan',freq(rs.map(r=>r.repeated_phrase)))}${block('Detalles y costumbres mencionados',freq(rs.map(r=>r.notable_detail)))}${block('Enseñanzas mencionadas',freq(rs.map(r=>r.life_lesson)))}<h2>Respuestas originales completas</h2>${originals||'<p>Aún no hay respuestas.</p>'}</body></html>`;
+ if(mode==='word'){const blob=new Blob(['\ufeff',html],{type:'application/msword'});download('Homenaje_'+name.replace(/[^\p{L}\p{N}-]+/gu,'_')+'.doc',blob,'application/msword');}
+ else {const w=window.open('','_blank');if(!w){alert('Permite las ventanas emergentes para imprimir el informe.');return}w.document.open();w.document.write(html);w.document.close();w.focus();setTimeout(()=>w.print(),400)}
 }
 async function showPanel(){
  $('adminGate').classList.add('hidden');$('adminContent').classList.remove('hidden');
