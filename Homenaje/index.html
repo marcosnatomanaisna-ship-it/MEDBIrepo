@@ -280,9 +280,14 @@ $('saveResponse').onclick=async()=>{
  const {error}=await supabase.from('responses').insert(r);
  btn.disabled=false;btn.textContent='Enviar respuestas';
  if(error){alert('No se pudo enviar la respuesta. Comprueba tu conexión e inténtalo de nuevo.');return}
- showThankYou(teacher.name);
+ showThankYou(teacher.name, teacher.gender);
 };
-function showThankYou(teacherName){
+function showThankYou(teacherName, teacherGender){
+ const isFemale = teacherGender === 'female';
+ const professorWord = isFemale ? 'esta profesora' : 'este profesor';
+ const anotherProfessor = 'otro profesor';
+ const sameProfessor = isFemale ? 'la misma profesora' : 'el mismo profesor';
+
  document.body.classList.add('thanks-mode');
  const main=document.querySelector('main');
  main.innerHTML='';
@@ -291,10 +296,10 @@ function showThankYou(teacherName){
  panel.setAttribute('role','status');
  panel.setAttribute('aria-live','polite');
  panel.innerHTML=`<h2>¡Muchas gracias por participar!</h2>
- <p>Tu respuesta para este profesor ya fue enviada y guardada correctamente.</p>
+ <p>Tu respuesta para ${professorWord} ya fue enviada y guardada correctamente.</p>
  <div class="thanks-teacher"></div>
- <p>Si deseas homenajear a otro profesor, puedes participar nuevamente seleccionando a una persona diferente. Te pedimos que no envíes otra respuesta para el mismo profesor.</p>
- <div class="thanks-actions"><button class="btn light" id="anotherResponse" type="button">Responder sobre otro profesor</button></div>`;
+ <p>Si deseas homenajear a ${anotherProfessor}, puedes participar nuevamente seleccionando a una persona diferente. Te pedimos que no envíes otra respuesta para ${sameProfessor}.</p>
+ <div class="thanks-actions"><button class="btn light" id="anotherResponse" type="button">Responder sobre ${anotherProfessor}</button></div>`;
  panel.querySelector('.thanks-teacher').textContent='Homenaje para: '+teacherName;
  main.appendChild(panel);
  document.getElementById('anotherResponse').addEventListener('click',()=>window.location.reload());
