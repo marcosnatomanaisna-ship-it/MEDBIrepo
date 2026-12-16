@@ -25,6 +25,7 @@ main{max-width:1120px;margin:-35px auto 55px;padding:0 20px;position:relative;z-
 h2{font:500 1.7rem Georgia,serif;color:var(--navy);margin:5px 0}
 .intro{color:var(--muted);margin:0;max-width:690px}
 .counter{border:1px solid var(--gold2);background:#fcfaf5;color:#92703a;border-radius:99px;padding:7px 12px;font-size:.75rem;font-weight:800;white-space:nowrap}
+.teacher-error{display:none;color:#a34732;font-size:14px;margin:8px 0 0;font-weight:600}.teacher-missing select{border-color:#a34732;outline:2px solid rgba(163,71,50,.12)}
 .field{margin-top:22px}.field label,.field legend{display:block;color:#243a58;font-weight:800;margin-bottom:8px}
 input[type=text],select,textarea{width:100%;border:1px solid #d9dee6;border-radius:9px;background:#fff;padding:12px 14px;color:var(--ink);outline:none;transition:.15s}
 input:focus,select:focus,textarea:focus{border-color:#8b9fb9;box-shadow:0 0 0 3px #edf2f7}
@@ -153,7 +154,7 @@ footer{color:#858c85;font-size:.75rem;letter-spacing:.015em}
 </div></header>
 <main><section class="card" id="form">
 <div class="cardhead"><div><div class="kicker">Participación estudiantil</div><h2>Unas palabras para tu profesor o profesora</h2><p class="intro">Selecciona al profesor y responde con respeto y sinceridad. Tus respuestas ayudarán a preparar un recuerdo especial para cada educador.</p></div><span class="counter">7 preguntas</span></div>
-<div class="field"><label for="teacher">Profesor al que deseas dedicar tus respuestas</label><select id="teacher"><option value="">Selecciona un profesor…</option></select></div>
+<div class="field"><label for="teacher">Profesor al que deseas dedicar tus respuestas</label><select id="teacher"><option value="">Selecciona un profesor…</option></select><p id="teacherError" class="teacher-error" role="alert">Por favor, selecciona un profesor antes de enviar tus respuestas.</p></div>
 <div class="field"><label for="student">Nombre del estudiante <span style="font-weight:400;color:#8b95a4">(opcional)</span></label><input id="student" type="text" maxlength="90" placeholder="Puedes dejarlo en blanco"></div>
 <div class="q"><div class="qnum">PREGUNTA 01</div><p class="qtitle">¿Cómo describirías a este/a profe en tres palabras?</p><p class="qdesc">Piensa en su forma de ser, no en lo que enseña. Puedes elegir varias palabras y añadir otras.</p><div class="chips" id="adjectives"></div><div class="addrow"><input id="newAdj" type="text" placeholder="Añadir otra palabra"><button class="btn light" id="addAdj">Añadir</button></div></div>
 <div class="q"><div class="qnum">PREGUNTA 02</div><p class="qtitle">¿Qué frase o expresión repite mucho?</p><p class="qdesc">Esa que todos los estudiantes ya se saben de memoria.</p><textarea id="phrase" placeholder="Escribe la frase o expresión…"></textarea></div>
@@ -188,10 +189,10 @@ async function loadTeachers(){const {data,error}=await supabase.from('teachers')
 function resetForm(){['student','phrase','detail','qualText','story','lesson','message'].forEach(id=>$(id).value='');$('teacher').value='';selectedGender='male';chosen={adjectives:[],qualities:[]};chips('adjectives',A(),'adjectives');chips('qualities',Q,'qualities');$('saved').style.display='none'}
 function addCustom(input,arr,key,id){let w=v(input);if(!w)return;if(!arr.some(x=>x.toLowerCase()===w.toLowerCase()))arr.push(w);if(!chosen[key].includes(w))chosen[key].push(w);$(input).value='';chips(id,arr,key)}
 $('addAdj').onclick=()=>addCustom('newAdj',A(),'adjectives','adjectives');
-$('teacher').addEventListener('change',updateGender);
+$('teacher').addEventListener('change',()=>{const field=$('teacher').closest('.field');field.classList.remove('teacher-missing');$('teacherError').style.display='none';updateGender()});
 $('addQual').onclick=()=>addCustom('newQual',Q,'qualities','qualities');
 $('saveResponse').onclick=async()=>{
- if(!v('teacher')){alert('Selecciona al profesor.');return}
+ if(!v('teacher')){const field=$('teacher').closest('.field');field.classList.add('teacher-missing');$('teacherError').style.display='block';$('teacher').scrollIntoView({behavior:'smooth',block:'center'});$('teacher').focus({preventScroll:true});return}
  const teacher=teachers.find(t=>t.id===v('teacher'));
  if(!teacher){alert('El profesor seleccionado ya no está disponible. Actualiza la página.');return}
  const r={teacher_id:teacher.id,student_name:v('student')||null,adjectives:chosen.adjectives,repeated_phrase:v('phrase')||null,notable_detail:v('detail')||null,qualities:[...chosen.qualities,...(v('qualText')?[v('qualText')]:[])],anecdote:v('story')||null,life_lesson:v('lesson')||null,personal_message:v('message')||null};
