@@ -1,0 +1,300 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14243b"><title>Administración | Homenaje a los profes</title>
+<style>
+:root{--navy:#14243b;--navy2:#203b5d;--gold:#c6a56a;--gold2:#ead8b4;--paper:#fbfaf7;--ink:#263449;--muted:#718096;--line:#e7e4dc;--white:#fff;--green:#267354;--shadow:0 18px 55px rgba(20,36,59,.09)}
+*{box-sizing:border-box}body{margin:0;background:#f3f4f6;color:var(--ink);font:15px/1.55 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+button,input,textarea,select{font:inherit}button{cursor:pointer}
+.hero{background:linear-gradient(115deg,rgba(17,32,52,.98),rgba(32,59,93,.96));color:#fff;position:relative;overflow:hidden}
+.hero:after{content:"";position:absolute;width:420px;height:420px;border:1px solid rgba(198,165,106,.25);border-radius:50%;right:-130px;top:-210px;box-shadow:0 0 0 38px rgba(198,165,106,.035),0 0 0 78px rgba(198,165,106,.025)}
+.hero-inner{max-width:1120px;margin:auto;padding:35px 24px 76px;position:relative;z-index:1}
+.brand{display:flex;align-items:center;gap:12px;color:var(--gold2);font-size:.78rem;font-weight:800;letter-spacing:.19em;text-transform:uppercase}
+.brand-mark{width:37px;height:37px;border:1px solid var(--gold);border-radius:50%;display:grid;place-items:center;color:var(--gold);font-family:Georgia,serif;font-size:20px}
+.hero h1{font:500 clamp(2.1rem,5vw,3.6rem)/1.08 Georgia,"Times New Roman",serif;max-width:720px;margin:27px 0 12px;letter-spacing:-.025em}
+.hero h1 span{color:var(--gold2);font-style:italic}
+.hero p{color:#d6dfeb;max-width:650px;margin:0;font-size:1.02rem}
+.eventline{display:flex;align-items:center;gap:10px;margin-top:25px;color:#e8d8b7;font-size:.84rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.eventline:before{content:"";height:1px;width:35px;background:var(--gold)}
+main{max-width:1120px;margin:-35px auto 55px;padding:0 20px;position:relative;z-index:2}
+.nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:17px}
+.nav button{border:1px solid #e2e5ea;background:#fff;color:#627086;padding:11px 17px;border-radius:9px;font-weight:750;box-shadow:0 3px 12px rgba(20,36,59,.035)}
+.nav button.active{background:var(--navy);border-color:var(--navy);color:white}
+.card{background:#fff;border:1px solid #e8e9eb;border-radius:16px;padding:clamp(20px,4vw,36px);box-shadow:var(--shadow);margin-bottom:18px}
+.cardhead{display:flex;justify-content:space-between;gap:20px;align-items:flex-start;padding-bottom:20px;border-bottom:1px solid var(--line)}
+.kicker{font-size:.7rem;letter-spacing:.15em;text-transform:uppercase;color:#9b7b45;font-weight:850}
+h2{font:500 1.7rem Georgia,serif;color:var(--navy);margin:5px 0}
+.intro{color:var(--muted);margin:0;max-width:690px}
+.counter{border:1px solid var(--gold2);background:#fcfaf5;color:#92703a;border-radius:99px;padding:7px 12px;font-size:.75rem;font-weight:800;white-space:nowrap}
+.field{margin-top:22px}.field label,.field legend{display:block;color:#243a58;font-weight:800;margin-bottom:8px}
+input[type=text],select,textarea{width:100%;border:1px solid #d9dee6;border-radius:9px;background:#fff;padding:12px 14px;color:var(--ink);outline:none;transition:.15s}
+input:focus,select:focus,textarea:focus{border-color:#8b9fb9;box-shadow:0 0 0 3px #edf2f7}
+textarea{min-height:110px;resize:vertical}.short{min-height:76px}
+.q{margin-top:25px;padding-top:22px;border-top:1px solid var(--line)}
+.qnum{font-size:.7rem;color:#a17f47;letter-spacing:.12em;font-weight:850}
+.qtitle{font:600 1.16rem Georgia,serif;color:var(--navy);margin:3px 0 5px}
+.qdesc{color:var(--muted);font-size:.9rem;margin:0 0 13px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid #dfe3e9;border-radius:7px;background:#fff;color:#536176;padding:8px 12px;font-size:.88rem}
+.chip.selected{background:#f7f1e6;border-color:#c6a56a;color:#674f28;font-weight:800}
+.addrow{display:flex;gap:8px;margin-top:11px}.addrow input{flex:1;min-width:0}
+.btn{border:0;border-radius:8px;background:var(--navy);color:#fff;padding:12px 18px;font-weight:800}
+.btn:hover{background:var(--navy2)}.btn.gold{background:#a8844b}.btn.light{background:#eef1f5;color:#31445f}.btn.red{background:#fff0ee;color:#9d3932}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:28px}
+.note{font-size:.8rem;color:#8a94a3;margin-top:13px}
+.success{display:none;margin-top:15px;background:#edf7f1;border:1px solid #cfe7d8;color:#246347;padding:13px 15px;border-radius:8px;font-weight:750}
+.hidden{display:none!important}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:22px 0}
+.stat{padding:17px;border:1px solid var(--line);border-radius:11px;background:#fcfcfb}
+.stat strong{display:block;font:500 2rem Georgia,serif;color:var(--navy)}.stat span{font-size:.78rem;color:var(--muted)}
+.section-title{font:600 1.25rem Georgia,serif;color:var(--navy);margin:27px 0 5px}
+.teacherrow{display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding:12px 2px}
+.teacherrow:last-child{border:0}.teacherrow strong{color:#34465f}
+.result{border:1px solid var(--line);border-radius:12px;padding:17px;margin-top:12px}
+.result h3{font:600 1.15rem Georgia,serif;color:var(--navy);margin:0 0 7px}
+.resulthead{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.count{font-size:.78rem;color:#8b7148;background:#f8f3e9;padding:5px 9px;border-radius:99px;font-weight:800}
+.barline{display:flex;justify-content:space-between;font-size:.86rem;margin:9px 0 4px}.bar{height:7px;background:#eef0f3;border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:#b28d54;border-radius:99px}
+.answer{padding:10px 0;border-top:1px solid #f0eee9}.answer b{display:block;color:#526176;font-size:.78rem;margin-bottom:3px}.answer p{margin:0;white-space:pre-wrap}.summary-block{margin-top:15px;padding:14px;background:#fcfaf5;border:1px solid #eee5d5;border-radius:10px}.summary-block h4{margin:0 0 8px;color:#243a58;font:600 1rem Georgia,serif}.summary-block p{margin:6px 0}.taglist{display:flex;flex-wrap:wrap;gap:7px}.tag{background:#f1eee7;border-radius:99px;padding:5px 9px;font-size:.82rem}.report-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.report-actions button{border:1px solid #d9dee6;border-radius:8px;background:#fff;color:#31445f;padding:9px 12px;font-weight:750}.individuals{margin-top:15px}.individuals summary{cursor:pointer;color:#536176;font-weight:800;padding:10px 0}
+footer{text-align:center;color:#8c95a3;padding:0 15px 28px;font-size:.78rem}
+@media(max-width:640px){.hero-inner{padding:26px 20px 65px}.cardhead{display:block}.counter{display:inline-block;margin-top:12px}.stats{grid-template-columns:1fr 1fr}.addrow{flex-direction:column}.addrow .btn{width:100%}}
+@media print{.hero,.nav,.actions,.field,.note,footer{display:none!important}body{background:white}main{margin:0;padding:0}.card{box-shadow:none;border:0}.result{break-inside:avoid}}
+
+/* Refinamiento visual profesional del panel */
+.hero-inner{max-width:980px;text-align:center;padding-top:34px;padding-bottom:70px}
+.brand,.eventline{justify-content:center}
+.eventline:before{display:none}
+.hero h1{margin:22px auto 12px}
+.hero p{margin:0 auto}
+main{max-width:980px;padding:0 22px;margin-top:-36px}
+#adminGate{max-width:560px!important;margin:26px auto!important;text-align:left}
+#adminGate h2{font-size:clamp(1.65rem,4vw,2rem)}
+#adminGate .actions{justify-content:center}
+#adminContent{padding:clamp(20px,4vw,38px)}
+#adminContent>.cardhead{align-items:center}
+#adminContent>.cardhead>div{max-width:680px}
+#adminContent>.cardhead h2{font-size:clamp(1.7rem,4vw,2.1rem)}
+#adminContent>.cardhead .counter{margin-top:4px}
+.stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:24px 0 30px}
+.stat{background:#fbfaf7;border-radius:13px;padding:20px;text-align:center;border-color:#e8e3d9}
+.stat strong{font-size:2.25rem;margin-bottom:3px}
+.section-title{font-size:1.45rem;margin:30px 0 7px;padding-top:21px;border-top:1px solid #ece9e2}
+#teacherList{margin-top:13px;padding:12px 16px;background:#fbfaf7;border:1px solid #ece8df;border-radius:12px}
+.addrow{max-width:760px;margin-top:14px}
+.addrow input{border-radius:10px}
+.addrow .btn{border-radius:10px;white-space:nowrap}
+#reports{margin-top:15px}
+.result{background:#fff;border:1px solid #e5e2db;border-radius:15px;padding:clamp(16px,3vw,24px);margin:16px 0;box-shadow:0 7px 22px rgba(20,36,59,.045)}
+.resulthead{padding-bottom:13px;border-bottom:1px solid #eeeae2}
+.result h3{font-size:1.35rem}
+.summary-block{padding:16px 17px;margin-top:13px;background:#fbfaf7;border-color:#eee8dc;border-radius:12px}
+.summary-block h4{font-size:1.05rem}
+.tag{background:#f1eee7;border:1px solid #e8e0d1;padding:6px 10px}
+.report-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:18px}
+.report-actions button{border-radius:9px;padding:11px 12px;min-height:44px;text-align:center}
+.report-actions button:hover{background:#f7f4ee;border-color:#c6a56a}
+.individuals{margin-top:15px;padding:0 13px;border:1px solid #e9e5dc;border-radius:10px;background:#fff}
+.individuals summary{padding:13px 0}
+.actions{justify-content:center;border-top:1px solid #ece9e2;padding-top:22px}
+.actions .btn{border-radius:9px}
+input[type=text],input[type=email],input[type=password],select,textarea{border-radius:10px}
+.btn{border-radius:10px;min-height:44px}
+@media(max-width:640px){.hero-inner{padding:25px 18px 62px}.hero h1{font-size:2.45rem}main{padding:0 13px}#adminContent{padding:20px 16px}.cardhead{display:flex;flex-direction:column;align-items:flex-start}.stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.stat{padding:14px 9px}.stat strong{font-size:1.9rem}.addrow{flex-direction:column}.addrow .btn{width:100%}.report-actions{grid-template-columns:1fr}.resulthead{align-items:flex-start;flex-direction:column;gap:7px}.actions{flex-direction:column}.actions .btn{width:100%}}
+@media print{.report-actions,.individuals summary{display:none!important}.result{box-shadow:none}}
+
+
+/* Identidad visual editorial compartida con el cuestionario */
+:root{--navy:#233b35;--navy2:#34554a;--gold:#b36b4b;--gold2:#ead8cd;--paper:#f7f5ef;--ink:#26332f;--muted:#727b75;--line:#e4e1d8;--white:#fff;--green:#386b53;--shadow:0 10px 30px rgba(35,59,53,.055)}
+body{background:#f5f4ef;color:#26332f;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6}
+.hero{background:#233b35}.hero:after{display:none}
+.hero-inner{max-width:1040px;padding:30px 26px 70px;text-align:left}
+.brand{color:#e8d7c9;letter-spacing:.13em;font-size:.72rem}.brand-mark{border-radius:3px;border-color:#c98a6d;color:#e7c6b5;font-family:Georgia,serif}
+.hero h1{font-family:Georgia,'Times New Roman',serif;font-weight:400;letter-spacing:-.04em;font-size:clamp(2.35rem,5vw,3.7rem);margin:29px 0 12px}.hero h1 span{color:#e5b99f;font-style:normal}
+.hero p{color:#e0e7e2;line-height:1.7}.eventline{color:#e5b99f;text-transform:none;letter-spacing:.04em}.eventline:before{background:#c98a6d}
+main{max-width:1020px;margin:-36px auto 55px;padding:0 22px}
+.card{border:1px solid #e5e2da;border-radius:5px;box-shadow:0 12px 34px rgba(34,48,42,.065)}
+.kicker{color:#a65f43;letter-spacing:.12em}h2,.section-title,.result h3{font-family:Georgia,'Times New Roman',serif;font-weight:400;color:#233b35}
+h2{font-size:clamp(1.65rem,3vw,2.1rem)}.intro{color:#737c76;line-height:1.65}
+.counter{border:1px solid #d9c4b6;background:#faf4ef;color:#8b523c;border-radius:3px}
+input[type=text],input[type=email],input[type=password],select,textarea{border:1px solid #d8dcd5;border-radius:3px;background:#fff;color:#26332f;box-shadow:none}
+input:focus,select:focus,textarea:focus{border-color:#8a9e91;box-shadow:0 0 0 3px rgba(74,111,91,.10)}
+.btn{background:#29483d;border-radius:3px;box-shadow:none}.btn:hover{background:#3b5d50;transform:none;box-shadow:none}.btn.gold{background:#a95f43}.btn.gold:hover{background:#914d35}.btn.light{background:#f0f1ed;color:#35483e;border:1px solid #dce0d9}.btn.red{background:#f8eeeb;color:#914d42;border:1px solid #ead5ce}
+.stats{gap:12px}.stat{background:#fbfaf6;border:1px solid #e5e2da;border-radius:4px}.stat strong{font-family:Georgia,'Times New Roman',serif;color:#29483d;font-weight:400}
+.section-title{font-size:1.45rem;border-top:1px solid #e8e5dd}
+#teacherList{background:#fbfaf6;border:1px solid #e5e2da;border-radius:4px}
+.result{background:#fff;border:1px solid #e5e2da;border-radius:4px;box-shadow:none}.result h3{font-size:1.3rem}.summary-block{background:#f8f6f0;border:1px solid #e8e3d8;border-radius:4px}.summary-block h4{color:#29483d;font-family:Georgia,'Times New Roman',serif;font-weight:400}.tag{background:#edf1ec;border:1px solid #dce5dc;border-radius:3px;color:#3b5948}
+.report-actions button{border-radius:3px;color:#35483e}.report-actions button:hover{background:#f1f3ef;border-color:#9aafa0}
+.individuals{border:1px solid #e5e2da;border-radius:4px}.actions{border-top:1px solid #e8e5dd}.teacherrow{border-bottom:1px solid #e8e5dd}.teacherrow strong{color:#29483d}
+footer{color:#858c85}
+@media(max-width:640px){.hero-inner{padding:24px 18px 62px}.hero h1{font-size:2.35rem}main{padding:0 13px}#adminContent{padding:20px 16px}.card{border-radius:4px}.stats{gap:8px}.stat{padding:13px 8px}}
+
+
+/* Lista compacta de profesores: los informes se abren solo al seleccionar un nombre */
+#reports{display:grid;gap:8px;margin-top:14px}
+.teacher-report{border:1px solid #e2e2d9;background:#fff;border-radius:4px;overflow:hidden}
+.teacher-report-summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:58px;padding:13px 16px;cursor:pointer;list-style:none}
+.teacher-report-summary::-webkit-details-marker{display:none}
+.teacher-report-summary:after{content:'+';font-size:1.25rem;color:#a65f43;font-weight:400;margin-left:4px}
+.teacher-report[open]>.teacher-report-summary:after{content:'−'}
+.teacher-report-name{font-family:Georgia,'Times New Roman',serif;font-size:1.08rem;color:#233b35;font-weight:400}
+.teacher-report-content{margin:0;border:0;border-top:1px solid #e8e5dd;padding:18px;background:#fff}
+.teacher-report[open]{border-color:#b8c6bb}
+@media(max-width:640px){.teacher-report-summary{min-height:54px;padding:12px}.teacher-report-name{font-size:1rem}.teacher-report-content{padding:14px}.teacher-report-summary .count{font-size:.7rem}}
+
+</style></head><body>
+<header class="hero"><div class="hero-inner">
+<div class="brand"><span class="brand-mark">H</span> Día del Educador Cubano</div>
+<h1>Homenaje a los <span>profes</span></h1>
+<p>Un homenaje hecho con cariño por los estudiantes a quienes dejan huella dentro y fuera del aula. Comparte un recuerdo, una frase o una enseñanza que merece ser recordada.</p>
+<div class="eventline">Día del Educador Cubano · 22 de diciembre</div>
+</div></header><main>
+<section class="card" id="adminGate" style="max-width:520px;margin:28px auto">
+ <div class="kicker">Acceso reservado</div><h2>Panel del administrador</h2>
+ <p class="intro" style="margin-bottom:16px">Inicia sesión con tu cuenta autorizada para gestionar profesores y consultar las respuestas.</p>
+ <div class="field"><label for="adminEmail">Correo electrónico</label><input id="adminEmail" type="email" autocomplete="username" placeholder="Tu correo"></div>
+ <div class="field"><label for="adminPass">Contraseña</label><input id="adminPass" type="password" autocomplete="current-password" placeholder="Tu contraseña de Supabase"></div>
+ <div class="actions"><button class="btn gold" id="unlockAdmin">Entrar al panel</button></div>
+ <p id="adminError" style="display:none;color:#a33b35;font-weight:700"></p>
+</section>
+<section class="card hidden" id="adminContent">
+ <div class="cardhead"><div><div class="kicker">Acceso reservado</div><h2>Panel del administrador</h2><p class="intro">Gestiona la lista de profesores y reúne las respuestas de cada homenaje.</p></div><span class="counter">Coordinación</span></div>
+ <div class="stats"><div class="stat"><strong id="nResponses">0</strong><span>Respuestas recibidas</span></div><div class="stat"><strong id="nTeachers">0</strong><span>Profesores activos</span></div><div class="stat"><strong id="nCovered">0</strong><span>Profesores con respuestas</span></div></div>
+ <h3 class="section-title">Lista de profesores</h3><p class="intro">Añade los nombres oficiales que aparecerán en el cuestionario.</p>
+ <div class="addrow"><input id="teacherName" type="text" placeholder="Nombre y apellido del profesor"><select id="teacherGender" aria-label="Género del profesor" style="max-width:180px"><option value="male">Masculino</option><option value="female">Femenino</option></select><button class="btn" id="addTeacher">Añadir profesor/a</button></div><div id="teacherList"></div>
+ <h3 class="section-title">Respuestas reunidas por profesor</h3><div id="reports"></div>
+ <div class="actions"><button class="btn light" id="csv">Exportar respuestas (CSV)</button><button class="btn light" id="json">Copia de seguridad (JSON)</button><button class="btn light" id="print">Imprimir informes</button><button class="btn red" id="logout">Cerrar sesión</button></div>
+</section>
+</main>
+<footer>Homenaje a los profes · Panel privado de coordinación</footer>
+<script type="module">
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+const SUPABASE_URL='https://bidspboehirccwwyzfvi.supabase.co';
+const SUPABASE_ANON_KEY='sb_publishable_i3v0mu9hDPE-Wzjo3Da_OQ_OQNfessb';
+const supabase=createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+
+const ADMIN_UID='5bd9b71f-fe01-4c08-b718-ae5ab3f0bb27';
+const $=id=>document.getElementById(id), v=id=>$(id).value.trim();
+let teachers=[],responses=[];
+function safe(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function err(msg){$('adminError').textContent=msg;$('adminError').style.display='block'}
+async function loadTeachers(){
+ const {data,error}=await supabase.from('teachers').select('id,name,active,gender').order('name');
+ if(error){alert('No se pudo cargar la lista de profesores: '+error.message);return}
+ teachers=data||[];$('nTeachers').textContent=teachers.filter(t=>t.active).length;
+ $('teacherList').innerHTML=teachers.map(t=>`<div class="teacherrow"><strong>${safe(t.name)} <span class="note">· ${t.gender==='female'?'Profesora':'Profesor'}</span>${t.active?'':' (inactivo)'}</strong><button class="btn red" style="padding:7px 10px;font-size:.78rem" data-del="${safe(t.id)}">Eliminar</button></div>`).join('')||'<p class="note">Aún no hay profesores añadidos.</p>';
+ $('teacherList').querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{
+   const id=b.dataset.del;
+   const teacher=teachers.find(t=>t.id===id);
+   const linked=responses.filter(r=>r.teacher_id===id);
+   const count=linked.length;
+   const warning=count
+     ? `\n\nTambién se eliminarán DEFINITIVAMENTE ${count} respuesta(s) asociada(s). Esta acción no se puede deshacer.`
+     : '\n\nEste profesor no tiene respuestas asociadas.';
+   if(!confirm(`¿Eliminar a ${teacher?.name||'este profesor'}?${warning}`))return;
+   b.disabled=true;b.textContent='Eliminando…';
+   if(count){
+     const {error:responseError}=await supabase.from('responses').delete().eq('teacher_id',id);
+     if(responseError){alert('No se pudieron eliminar las respuestas: '+responseError.message+'\nEl profesor se ha conservado.');b.disabled=false;b.textContent='Eliminar';return}
+   }
+   const {error:teacherError}=await supabase.from('teachers').delete().eq('id',id);
+   if(teacherError){alert('Las respuestas asociadas ya fueron eliminadas, pero no se pudo eliminar el profesor: '+teacherError.message+'\nPuedes volver a intentarlo.');await loadResponses();await loadTeachers();return}
+   await loadResponses();await loadTeachers();renderReports();
+ });
+}
+async function loadResponses(){
+ const {data,error}=await supabase.from('responses').select('id,teacher_id,student_name,adjectives,repeated_phrase,notable_detail,qualities,anecdote,life_lesson,personal_message,created_at,teachers(name)').order('created_at',{ascending:true});
+ if(error){alert('No se pudieron cargar las respuestas: '+error.message);return}
+ responses=(data||[]).map(r=>({...r,teacher_name:r.teachers?.name||'Profesor sin nombre'}));renderReports();
+}
+function norm(s){return String(s||'').toLocaleLowerCase('es').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\p{L}\p{N}\s]/gu,' ').replace(/\s+/g,' ').trim()}
+function asList(value){if(Array.isArray(value))return value;if(value==null||value==='')return[];if(typeof value==='string'){const s=value.trim();if(!s)return[];try{const parsed=JSON.parse(s);if(Array.isArray(parsed))return parsed}catch(e){}return[s]}return[String(value)]}
+function frequency(values){const m=new Map();values.filter(Boolean).forEach(x=>{const label=String(x).trim();if(!label)return;const key=norm(label);if(!key)return;const old=m.get(key);m.set(key,{label:old?.label||label,count:(old?.count||0)+1})});return [...m.values()].sort((a,b)=>b.count-a.count||a.label.localeCompare(b.label,'es'))}
+function listTags(items){return items.map(x=>`<span class="tag">${safe(x.label)} · <b>${x.count}</b></span>`).join('')||'<span class="note">Aún no hay suficientes respuestas.</span>'}
+function reportHtml(name,rs){
+ const adjectives=frequency(rs.flatMap(r=>asList(r.adjectives)));
+ const qualities=frequency(rs.flatMap(r=>asList(r.qualities)));
+ const phrases=frequency(rs.map(r=>r.repeated_phrase));
+ const details=frequency(rs.map(r=>r.notable_detail));
+ const lessons=frequency(rs.map(r=>r.life_lesson));
+ const anecdotes=rs.map(r=>r.anecdote).filter(Boolean);
+ const messages=rs.map(r=>r.personal_message).filter(Boolean);
+ const individual=rs.map((r,i)=>`<div class="answer"><b>RESPUESTA ${i+1}${r.student_name?' · '+safe(r.student_name):' · ANÓNIMA'}</b>
+ ${asList(r.adjectives).length?`<p><b>En tres palabras:</b> ${asList(r.adjectives).map(safe).join(', ')}</p>`:''}
+ ${r.repeated_phrase?`<p><b>Frase habitual:</b> ${safe(r.repeated_phrase)}</p>`:''}
+ ${r.notable_detail?`<p><b>Detalle particular:</b> ${safe(r.notable_detail)}</p>`:''}
+ ${asList(r.qualities).length?`<p><b>Cualidad:</b> ${asList(r.qualities).map(safe).join(', ')}</p>`:''}
+ ${r.anecdote?`<p><b>Anécdota:</b> ${safe(r.anecdote)}</p>`:''}
+ ${r.life_lesson?`<p><b>Lección de vida:</b> ${safe(r.life_lesson)}</p>`:''}
+ ${r.personal_message?`<p><b>Mensaje:</b> ${safe(r.personal_message)}</p>`:''}</div>`).join('');
+ const section=(title,items)=>`<div class="summary-block"><h4>${title}</h4><div class="taglist">${listTags(items)}</div></div>`;
+ return `<details class="teacher-report" data-report-name="${safe(name)}"><summary class="teacher-report-summary"><span class="teacher-report-name">${safe(name)}</span><span class="count">${rs.length} respuesta(s)</span></summary><article class="result teacher-report-content">
+ <p class="note">Resumen colectivo basado en las respuestas recibidas. Los números indican cuántas veces aparece cada respuesta o expresión.</p>
+ ${section('¿Cómo lo describen sus estudiantes?',adjectives)}
+ ${section('Cualidades más destacadas',qualities)}
+ ${section('Frases que más recuerdan',phrases)}
+ ${section('Gestos, costumbres y detalles mencionados',details)}
+ ${section('Enseñanzas que más se repiten',lessons)}
+ <div class="summary-block"><h4>Anécdotas y mensajes de los estudiantes</h4><p><b>Anécdotas compartidas:</b> ${anecdotes.length} respuesta(s) recibida(s). Se conservan completas en el apartado de respuestas originales.</p><p><b>Mensajes personales:</b> ${messages.length} respuesta(s) recibida(s). Se conservan completas en el apartado de respuestas originales.</p></div>
+ <div class="report-actions"><button type="button" data-summary-word="${safe(name)}">Descargar resumen (Word)</button><button type="button" data-summary-pdf="${safe(name)}">Descargar resumen (PDF)</button><button type="button" data-full-word="${safe(name)}">Descargar respuestas completas (Word)</button><button type="button" data-full-pdf="${safe(name)}">Descargar respuestas completas (PDF)</button></div>
+ <details class="individuals"><summary>Consultar las ${rs.length} respuestas originales completas</summary>${individual||'<p class="note">Todavía no hay respuestas.</p>'}</details></article></details>`;
+}
+function renderReports(){
+ $('nResponses').textContent=responses.length;
+ const groups={};responses.forEach(r=>(groups[r.teacher_name]??=[]).push(r));
+ $('nCovered').textContent=Object.keys(groups).length;
+ const names=[...new Set([...teachers.map(t=>t.name),...Object.keys(groups)])].sort((a,b)=>a.localeCompare(b,'es'));
+ $('reports').innerHTML=names.map(name=>reportHtml(name,groups[name]||[])).join('')||'<p class="note">Añade profesores para comenzar.</p>';
+ $('reports').querySelectorAll('[data-summary-word]').forEach(b=>b.onclick=()=>exportTeacher(b.dataset.summaryWord,'summary-word'));
+ $('reports').querySelectorAll('[data-summary-pdf]').forEach(b=>b.onclick=()=>exportTeacher(b.dataset.summaryPdf,'summary-pdf'));
+ $('reports').querySelectorAll('[data-full-word]').forEach(b=>b.onclick=()=>exportTeacher(b.dataset.fullWord,'full-word'));
+ $('reports').querySelectorAll('[data-full-pdf]').forEach(b=>b.onclick=()=>exportTeacher(b.dataset.fullPdf,'full-pdf'));
+}
+function exportTeacher(name,mode){
+ const rs=responses.filter(r=>r.teacher_name===name);
+ const freq=(values)=>{const m=new Map();values.filter(Boolean).forEach(v=>{const label=String(v).trim(),k=norm(label);if(k){const x=m.get(k)||{label,count:0};x.count++;m.set(k,x)}});return [...m.values()].sort((a,b)=>b.count-a.count)};
+ const block=(title,items)=>`<h2>${title}</h2><ul>${items.map(x=>`<li>${safe(x.label)} — ${x.count} mención(es)</li>`).join('')||'<li>Sin respuestas todavía.</li>'}</ul>`;
+ const originals=rs.map((r,i)=>`<section><h3>Respuesta ${i+1}${r.student_name?' · '+safe(r.student_name):' · Anónima'}</h3>${[['En tres palabras',asList(r.adjectives).join(', ')],['Frase habitual',r.repeated_phrase],['Detalle particular',r.notable_detail],['Cualidades',asList(r.qualities).join(', ')],['Anécdota',r.anecdote],['Enseñanza',r.life_lesson],['Mensaje',r.personal_message]].map(x=>`<p><b>${x[0]}:</b> ${x[1]?safe(x[1]):'<span class="muted">Sin respuesta</span>'}</p>`).join('')}</section>`).join('');
+ const baseStyle=`<style>body{font:15px/1.6 Arial,sans-serif;color:#263449;max-width:850px;margin:35px auto;padding:0 22px}h1{font:bold 30px Georgia;color:#14243b}h2{font:bold 19px Georgia;color:#14243b;border-bottom:1px solid #ddd;padding-bottom:5px;margin-top:25px}h3{color:#6c5735}section{border-top:1px solid #ddd;padding:10px 0;break-inside:avoid}.muted{color:#68778a}li{margin:5px 0}@media print{body{margin:12mm auto}}</style>`;
+ const isFull=mode.startsWith('full');
+ const content=isFull
+  ? `<h2>Respuestas originales completas</h2><p>Se incluyen las ${rs.length} respuestas recibidas para este profesor, conservando el contenido de cada una de las siete preguntas.</p>${originals||'<p>Aún no hay respuestas.</p>'}`
+  : `<p>Este resumen se basa en ${rs.length} respuesta(s). Los recuentos agrupan coincidencias de texto normalizadas (mayúsculas, tildes y signos); no interpretan sinónimos automáticamente.</p>${block('Palabras más utilizadas para describirlo',freq(rs.flatMap(r=>asList(r.adjectives))))}${block('Cualidades más destacadas',freq(rs.flatMap(r=>asList(r.qualities))))}${block('Frases que más recuerdan',freq(rs.map(r=>r.repeated_phrase)))}${block('Detalles y costumbres mencionados',freq(rs.map(r=>r.notable_detail)))}${block('Enseñanzas mencionadas',freq(rs.map(r=>r.life_lesson)))}`;
+ const heading=isFull?'Respuestas completas':'Resumen colectivo';
+ const html=`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>${heading} - ${safe(name)}</title>${baseStyle}</head><body><h1>Homenaje a ${safe(name)}</h1><p class="muted">Día del Educador Cubano · ${heading} · ${rs.length} respuesta(s)</p>${content}</body></html>`;
+ const filename=`${isFull?'Respuestas_completas':'Resumen'}_${name.replace(/[^\p{L}\p{N}-]+/gu,'_')}`;
+ if(mode.endsWith('word')){const blob=new Blob(['\ufeff',html],{type:'application/msword'});download(filename+'.doc',blob,'application/msword');}
+ else {const w=window.open('','_blank');if(!w){alert('Permite las ventanas emergentes para guardar el PDF.');return}w.document.open();w.document.write(html);w.document.close();w.focus();setTimeout(()=>w.print(),400)}
+}
+async function showPanel(){
+ $('adminGate').classList.add('hidden');$('adminContent').classList.remove('hidden');
+ await loadTeachers();await loadResponses();
+}
+$('unlockAdmin').onclick=async()=>{
+ const email=v('adminEmail'),password=$('adminPass').value;
+ if(!email||!password){err('Introduce tu correo y contraseña.');return}
+ const b=$('unlockAdmin');b.disabled=true;b.textContent='Verificando…';
+ const {data,error}=await supabase.auth.signInWithPassword({email,password});
+ b.disabled=false;b.textContent='Entrar al panel';
+ if(error){err('No se pudo iniciar sesión. Comprueba tus datos.');return}
+ if(data.user?.id!==ADMIN_UID){await supabase.auth.signOut();err('Esta cuenta no está autorizada como administradora.');return}
+ await showPanel();
+};
+$('adminPass').addEventListener('keydown',e=>{if(e.key==='Enter')$('unlockAdmin').click()});
+$('addTeacher').onclick=async()=>{
+ const name=v('teacherName');if(!name)return;
+ if(teachers.some(t=>t.name.toLowerCase()===name.toLowerCase())){alert('Ese profesor ya está en la lista.');return}
+ const gender=$('teacherGender').value;
+ const {error}=await supabase.from('teachers').insert({name,gender,active:true});
+ if(error){alert('No se pudo añadir: '+error.message);return}
+ $('teacherName').value='';await loadTeachers();renderReports();
+};
+function download(name,content,type){const a=document.createElement('a'),u=URL.createObjectURL(new Blob([content],{type}));a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
+$('csv').onclick=()=>{
+ const cols=['created_at','teacher_name','student_name','adjectives','repeated_phrase','notable_detail','qualities','anecdote','life_lesson','personal_message'];
+ const rows=[cols,...responses.map(r=>cols.map(c=>(c==='adjectives'||c==='qualities')?asList(r[c]).join('; '):(r[c]??'')))];
+ download('respuestas_homenaje_a_los_profes.csv','\ufeff'+rows.map(row=>row.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(',')).join('\r\n'),'text/csv;charset=utf-8');
+};
+$('json').onclick=()=>download('copia_homenaje_a_los_profes.json',JSON.stringify({teachers,responses},null,2),'application/json');
+$('print').onclick=()=>window.print();
+$('logout').onclick=async()=>{await supabase.auth.signOut();$('adminContent').classList.add('hidden');$('adminGate').classList.remove('hidden');$('adminPass').value=''};
+const {data:sessionData}=await supabase.auth.getSession();
+if(sessionData.session?.user?.id===ADMIN_UID){await showPanel()}else if(sessionData.session){await supabase.auth.signOut()}
+</script></body></html>
