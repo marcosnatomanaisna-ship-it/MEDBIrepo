@@ -206,7 +206,7 @@ async function loadResponses(){
 }
 function norm(s){return String(s||'').toLocaleLowerCase('es').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\p{L}\p{N}\s]/gu,' ').replace(/\s+/g,' ').trim()}
 function frequency(values){const m=new Map();values.filter(Boolean).forEach(x=>{const label=String(x).trim();if(!label)return;const key=norm(label);if(!key)return;const old=m.get(key);m.set(key,{label:old?.label||label,count:(old?.count||0)+1})});return [...m.values()].sort((a,b)=>b.count-a.count||a.label.localeCompare(b.label,'es'))}
-function listTags(items,max=6){return items.slice(0,max).map(x=>`<span class="tag">${safe(x.label)} · <b>${x.count}</b></span>`).join('')||'<span class="note">Aún no hay suficientes respuestas.</span>'}
+function listTags(items){return items.map(x=>`<span class="tag">${safe(x.label)} · <b>${x.count}</b></span>`).join('')||'<span class="note">Aún no hay suficientes respuestas.</span>'}
 function reportHtml(name,rs){
  const adjectives=frequency(rs.flatMap(r=>r.adjectives||[]));
  const qualities=frequency(rs.flatMap(r=>r.qualities||[]));
