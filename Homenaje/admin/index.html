@@ -205,21 +205,22 @@ async function loadResponses(){
  responses=(data||[]).map(r=>({...r,teacher_name:r.teachers?.name||'Profesor sin nombre'}));renderReports();
 }
 function norm(s){return String(s||'').toLocaleLowerCase('es').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\p{L}\p{N}\s]/gu,' ').replace(/\s+/g,' ').trim()}
+function asList(value){if(Array.isArray(value))return value;if(value==null||value==='')return[];if(typeof value==='string'){const s=value.trim();if(!s)return[];try{const parsed=JSON.parse(s);if(Array.isArray(parsed))return parsed}catch(e){}return[s]}return[String(value)]}
 function frequency(values){const m=new Map();values.filter(Boolean).forEach(x=>{const label=String(x).trim();if(!label)return;const key=norm(label);if(!key)return;const old=m.get(key);m.set(key,{label:old?.label||label,count:(old?.count||0)+1})});return [...m.values()].sort((a,b)=>b.count-a.count||a.label.localeCompare(b.label,'es'))}
 function listTags(items){return items.map(x=>`<span class="tag">${safe(x.label)} · <b>${x.count}</b></span>`).join('')||'<span class="note">Aún no hay suficientes respuestas.</span>'}
 function reportHtml(name,rs){
- const adjectives=frequency(rs.flatMap(r=>r.adjectives||[]));
- const qualities=frequency(rs.flatMap(r=>r.qualities||[]));
+ const adjectives=frequency(rs.flatMap(r=>asList(r.adjectives)));
+ const qualities=frequency(rs.flatMap(r=>asList(r.qualities)));
  const phrases=frequency(rs.map(r=>r.repeated_phrase));
  const details=frequency(rs.map(r=>r.notable_detail));
  const lessons=frequency(rs.map(r=>r.life_lesson));
  const anecdotes=rs.map(r=>r.anecdote).filter(Boolean);
  const messages=rs.map(r=>r.personal_message).filter(Boolean);
  const individual=rs.map((r,i)=>`<div class="answer"><b>RESPUESTA ${i+1}${r.student_name?' · '+safe(r.student_name):' · ANÓNIMA'}</b>
- ${r.adjectives?.length?`<p><b>En tres palabras:</b> ${r.adjectives.map(safe).join(', ')}</p>`:''}
+ ${asList(r.adjectives).length?`<p><b>En tres palabras:</b> ${asList(r.adjectives).map(safe).join(', ')}</p>`:''}
  ${r.repeated_phrase?`<p><b>Frase habitual:</b> ${safe(r.repeated_phrase)}</p>`:''}
  ${r.notable_detail?`<p><b>Detalle particular:</b> ${safe(r.notable_detail)}</p>`:''}
- ${r.qualities?.length?`<p><b>Cualidad:</b> ${r.qualities.map(safe).join(', ')}</p>`:''}
+ ${asList(r.qualities).length?`<p><b>Cualidad:</b> ${asList(r.qualities).map(safe).join(', ')}</p>`:''}
  ${r.anecdote?`<p><b>Anécdota:</b> ${safe(r.anecdote)}</p>`:''}
  ${r.life_lesson?`<p><b>Lección de vida:</b> ${safe(r.life_lesson)}</p>`:''}
  ${r.personal_message?`<p><b>Mensaje:</b> ${safe(r.personal_message)}</p>`:''}</div>`).join('');
@@ -249,13 +250,13 @@ function renderReports(){
 function exportTeacher(name,mode){
  const rs=responses.filter(r=>r.teacher_name===name);
  const freq=(values)=>{const m=new Map();values.filter(Boolean).forEach(v=>{const label=String(v).trim(),k=norm(label);if(k){const x=m.get(k)||{label,count:0};x.count++;m.set(k,x)}});return [...m.values()].sort((a,b)=>b.count-a.count)};
- const block=(title,items)=>`<h2>${title}</h2><ul>${items.slice(0,10).map(x=>`<li>${safe(x.label)} — ${x.count} mención(es)</li>`).join('')||'<li>Sin respuestas todavía.</li>'}</ul>`;
- const originals=rs.map((r,i)=>`<section><h3>Respuesta ${i+1}${r.student_name?' · '+safe(r.student_name):' · Anónima'}</h3>${[['En tres palabras',(r.adjectives||[]).join(', ')],['Frase habitual',r.repeated_phrase],['Detalle particular',r.notable_detail],['Cualidades',(r.qualities||[]).join(', ')],['Anécdota',r.anecdote],['Enseñanza',r.life_lesson],['Mensaje',r.personal_message]].map(x=>`<p><b>${x[0]}:</b> ${x[1]?safe(x[1]):'<span class="muted">Sin respuesta</span>'}</p>`).join('')}</section>`).join('');
+ const block=(title,items)=>`<h2>${title}</h2><ul>${items.map(x=>`<li>${safe(x.label)} — ${x.count} mención(es)</li>`).join('')||'<li>Sin respuestas todavía.</li>'}</ul>`;
+ const originals=rs.map((r,i)=>`<section><h3>Respuesta ${i+1}${r.student_name?' · '+safe(r.student_name):' · Anónima'}</h3>${[['En tres palabras',asList(r.adjectives).join(', ')],['Frase habitual',r.repeated_phrase],['Detalle particular',r.notable_detail],['Cualidades',asList(r.qualities).join(', ')],['Anécdota',r.anecdote],['Enseñanza',r.life_lesson],['Mensaje',r.personal_message]].map(x=>`<p><b>${x[0]}:</b> ${x[1]?safe(x[1]):'<span class="muted">Sin respuesta</span>'}</p>`).join('')}</section>`).join('');
  const baseStyle=`<style>body{font:15px/1.6 Arial,sans-serif;color:#263449;max-width:850px;margin:35px auto;padding:0 22px}h1{font:bold 30px Georgia;color:#14243b}h2{font:bold 19px Georgia;color:#14243b;border-bottom:1px solid #ddd;padding-bottom:5px;margin-top:25px}h3{color:#6c5735}section{border-top:1px solid #ddd;padding:10px 0;break-inside:avoid}.muted{color:#68778a}li{margin:5px 0}@media print{body{margin:12mm auto}}</style>`;
  const isFull=mode.startsWith('full');
  const content=isFull
   ? `<h2>Respuestas originales completas</h2><p>Se incluyen las ${rs.length} respuestas recibidas para este profesor, conservando el contenido de cada una de las siete preguntas.</p>${originals||'<p>Aún no hay respuestas.</p>'}`
-  : `<p>Este resumen se basa en ${rs.length} respuesta(s). Los recuentos agrupan coincidencias de texto normalizadas (mayúsculas, tildes y signos); no interpretan sinónimos automáticamente.</p>${block('Palabras más utilizadas para describirlo',freq(rs.flatMap(r=>r.adjectives||[])))}${block('Cualidades más destacadas',freq(rs.flatMap(r=>r.qualities||[])))}${block('Frases que más recuerdan',freq(rs.map(r=>r.repeated_phrase)))}${block('Detalles y costumbres mencionados',freq(rs.map(r=>r.notable_detail)))}${block('Enseñanzas mencionadas',freq(rs.map(r=>r.life_lesson)))}`;
+  : `<p>Este resumen se basa en ${rs.length} respuesta(s). Los recuentos agrupan coincidencias de texto normalizadas (mayúsculas, tildes y signos); no interpretan sinónimos automáticamente.</p>${block('Palabras más utilizadas para describirlo',freq(rs.flatMap(r=>asList(r.adjectives))))}${block('Cualidades más destacadas',freq(rs.flatMap(r=>asList(r.qualities))))}${block('Frases que más recuerdan',freq(rs.map(r=>r.repeated_phrase)))}${block('Detalles y costumbres mencionados',freq(rs.map(r=>r.notable_detail)))}${block('Enseñanzas mencionadas',freq(rs.map(r=>r.life_lesson)))}`;
  const heading=isFull?'Respuestas completas':'Resumen colectivo';
  const html=`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>${heading} - ${safe(name)}</title>${baseStyle}</head><body><h1>Homenaje a ${safe(name)}</h1><p class="muted">Día del Educador Cubano · ${heading} · ${rs.length} respuesta(s)</p>${content}</body></html>`;
  const filename=`${isFull?'Respuestas_completas':'Resumen'}_${name.replace(/[^\p{L}\p{N}-]+/gu,'_')}`;
@@ -288,7 +289,7 @@ $('addTeacher').onclick=async()=>{
 function download(name,content,type){const a=document.createElement('a'),u=URL.createObjectURL(new Blob([content],{type}));a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
 $('csv').onclick=()=>{
  const cols=['created_at','teacher_name','student_name','adjectives','repeated_phrase','notable_detail','qualities','anecdote','life_lesson','personal_message'];
- const rows=[cols,...responses.map(r=>cols.map(c=>Array.isArray(r[c])?r[c].join('; '):(r[c]??'')))];
+ const rows=[cols,...responses.map(r=>cols.map(c=>(c==='adjectives'||c==='qualities')?asList(r[c]).join('; '):(r[c]??'')))];
  download('respuestas_homenaje_a_los_profes.csv','\ufeff'+rows.map(row=>row.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(',')).join('\r\n'),'text/csv;charset=utf-8');
 };
 $('json').onclick=()=>download('copia_homenaje_a_los_profes.json',JSON.stringify({teachers,responses},null,2),'application/json');
