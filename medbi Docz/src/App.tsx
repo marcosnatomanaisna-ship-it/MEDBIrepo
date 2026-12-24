@@ -24,13 +24,41 @@ export default function App() {
   const [search, setSearch] = useState('')
   const [files, setFiles] = useState<DocFile[]>(() => {
     try {
-      const stored = localStorage.getItem('medbi-docz-files-v2')
-      if (stored) return JSON.parse(stored) as DocFile[]
-      const old = JSON.parse(localStorage.getItem('medbi-docz-files-v1') || '[]') as Array<{title:string;type:DocType;edited:string}>
-      const migrated = old.map((f, i) => ({ ...f, id: `legacy-${i}-${Date.now()}` }))
-      if (migrated.length) localStorage.setItem('medbi-docz-files-v2', JSON.stringify(migrated))
+      const current = localStorage.getItem('medbi-docz-files-v2')
+      const previous = localStorage.getItem('medbi-docz-files-v1')
+      const source = current || previous || '[]'
+      const parsed = JSON.parse(source) as Array<{id?: string; title: string; type: DocType; edited: string}>
+      const migrated = parsed.map((f, i) => ({
+        ...f,
+        id: f.id || `legacy-${i}-${Date.now()}`
+      }))
+
+      // Preserve the old single-document content in the first legacy document only.
+      const migrationFlag = 'medbi-docz-legacy-content-migrated-v1'
+      if (!localStorage.getItem(migrationFlag)) {
+        const oldContent = localStorage.getItem('medbi-writer-content')
+        const oldTitle = localStorage.getItem('medbi-writer-title')
+        const documentFiles = migrated.filter((f) => f.type === 'Documento')
+        const oldestDocument = documentFiles[documentFiles.length - 1]
+        if (oldestDocument && oldContent !== null &&
+            !localStorage.getItem(`medbi-docz-document-${oldestDocument.id}`)) {
+          localStorage.setItem(
+            `medbi-docz-document-${oldestDocument.id}`,
+            JSON.stringify({
+              title: oldTitle || oldestDocument.title || 'Documento sem título',
+              content: oldContent
+            })
+          )
+        }
+        localStorage.setItem(migrationFlag, 'true')
+      }
+
+      localStorage.setItem('medbi-docz-files-v2', JSON.stringify(migrated))
+      localStorage.setItem('medbi-docz-files-v1', JSON.stringify(migrated))
       return migrated
-    } catch { return [] }
+    } catch {
+      return []
+    }
   })
   const [notice, setNotice] = useState('')
   const [writerDocId, setWriterDocId] = useState<string | null>(null)
@@ -38,7 +66,10 @@ export default function App() {
 
   function updateFiles(nextFiles: DocFile[]) {
     setFiles(nextFiles)
-    try { localStorage.setItem('medbi-docz-files-v1', JSON.stringify(nextFiles)) } catch { /* storage may be unavailable */ }
+    try {
+      localStorage.setItem('medbi-docz-files-v2', JSON.stringify(nextFiles))
+      localStorage.setItem('medbi-docz-files-v1', JSON.stringify(nextFiles))
+    } catch { /* storage may be unavailable */ }
   }
 
   function handleWriterSaved(id: string, title: string) {

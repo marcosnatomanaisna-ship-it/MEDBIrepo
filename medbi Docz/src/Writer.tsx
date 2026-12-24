@@ -5,9 +5,9 @@ import {
   Type, FileText
 } from 'lucide-react'
 
-type Props = { dark: boolean; onBack: () => void; onSaved?: (title: string) => void }
+type Props = { dark: boolean; documentId: string; onBack: () => void; onSaved?: (id: string, title: string) => void }
 
-export default function Writer({ dark, onBack, onSaved }: Props) {
+export default function Writer({ dark, documentId, onBack, onSaved }: Props) {
   const editorRef = useRef<HTMLDivElement>(null)
   const [title, setTitle] = useState('Documento sem título')
   const [saved, setSaved] = useState(true)
@@ -30,9 +30,14 @@ export default function Writer({ dark, onBack, onSaved }: Props) {
   }
 
   function saveDocument() {
-    if (editorRef.current) localStorage.setItem('medbi-writer-content', editorRef.current.innerHTML)
-    localStorage.setItem('medbi-writer-title', title)
-    onSaved?.(title)
+    if (!editorRef.current) return
+    const payload = {
+      title: title.trim() || 'Documento sem título',
+      content: editorRef.current.innerHTML
+    }
+    localStorage.setItem(`medbi-docz-document-${documentId}`, JSON.stringify(payload))
+    setTitle(payload.title)
+    onSaved?.(documentId, payload.title)
     setSaved(true)
   }
 
