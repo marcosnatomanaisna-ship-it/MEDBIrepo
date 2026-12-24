@@ -27,15 +27,41 @@ export default function App() {
   const [dark, setDark] = useState(false)
   const [mobileMenu, setMobileMenu] = useState(false)
   const [search, setSearch] = useState('')
-  const [files, setFiles] = useState<DocFile[]>(initialFiles)
+  const [files, setFiles] = useState<DocFile[]>(() => {
+    try {
+      const stored = localStorage.getItem('medbi-docz-files-v1')
+      return stored ? JSON.parse(stored) as DocFile[] : initialFiles
+    } catch {
+      return initialFiles
+    }
+  })
   const [notice, setNotice] = useState('')
   const [writerOpen, setWriterOpen] = useState(false)
+  const [activeView, setActiveView] = useState<'inicio' | 'recentes' | 'ficheiros'>('inicio')
+
+  function updateFiles(nextFiles: DocFile[]) {
+    setFiles(nextFiles)
+    try { localStorage.setItem('medbi-docz-files-v1', JSON.stringify(nextFiles)) } catch { /* storage may be unavailable */ }
+  }
+
+  function handleWriterSaved(title: string) {
+    const nextFiles = [
+      { title: title.trim() || 'Documento sem título', type: 'Documento' as DocType, edited: 'Agora mesmo' },
+      ...files.filter((file) => !(file.type === 'Documento' && file.title === title))
+    ]
+    updateFiles(nextFiles)
+  }
+
+  function navigate(view: 'inicio' | 'recentes' | 'ficheiros') {
+    setActiveView(view)
+    setMobileMenu(false)
+  }
 
   function createFile(type: DocType) {
     const title = type === 'Documento' ? 'Documento sem título' :
       type === 'Apresentação' ? 'Apresentação sem título' :
       type === 'Folha de cálculo' ? 'Folha de cálculo sem título' : 'PDF'
-    setFiles((current) => [{ title, type, edited: 'Agora mesmo' }, ...current])
+    updateFiles([{ title, type, edited: 'Agora mesmo' }, ...files])
     if (type === 'Documento') {
       setWriterOpen(true)
       return
@@ -46,7 +72,7 @@ export default function App() {
 
   const filteredFiles = files.filter((file) => file.title.toLowerCase().includes(search.toLowerCase()))
 
-  if (writerOpen) return <Writer dark={dark} onBack={() => setWriterOpen(false)} />
+  if (writerOpen) return <Writer dark={dark} onBack={() => setWriterOpen(false)} onSaved={handleWriterSaved} />
 
   return (
     <div className={dark ? 'app dark' : 'app'}>
@@ -55,9 +81,9 @@ export default function App() {
           <div className="brand-mark">M</div>
           <div><strong>MEDBI <span>Docz</span></strong><small>ESPAÇO DE TRABALHO</small></div>
         </div>
-        <button className="side-active"><LayoutGrid size={18} /> Início</button>
-        <button className="side-link"><Clock3 size={18} /> Recentes</button>
-        <button className="side-link"><Folder size={18} /> Os meus ficheiros</button>
+        <button className={activeView === 'inicio' ? 'side-active' : 'side-link'} onClick={() => navigate('inicio')}><LayoutGrid size={18} /> Início</button>
+        <button className={activeView === 'recentes' ? 'side-active' : 'side-link'} onClick={() => navigate('recentes')}><Clock3 size={18} /> Recentes</button>
+        <button className={activeView === 'ficheiros' ? 'side-active' : 'side-link'} onClick={() => navigate('ficheiros')}><Folder size={18} /> Os meus ficheiros</button>
         <div className="side-divider" />
         <div className="side-label">ÁREA DE TRABALHO</div>
         <div className="storage-card">
@@ -82,7 +108,23 @@ export default function App() {
         </header>
 
         <div className="content">
-          <section className="welcome">
+          {activeView !== 'inicio' && <section className="section">
+            <div className="section-heading"><div><h2>{activeView === 'recentes' ? 'Recentes' : 'Os meus ficheiros'}</h2><p>{activeView === 'recentes' ? 'Documentos utilizados recentemente.' : 'Todos os ficheiros guardados neste dispositivo.'}</p></div></div>
+            <div className="file-list">
+              {filteredFiles.length ? filteredFiles.map((file, index) => {
+                const Icon = types.find((t) => t.name === file.type)?.icon ?? FileText
+                return <button className="file-row" key={`${file.title}-${index}`} onClick={() => {
+                  if (file.type === 'Documento') setWriterOpen(true)
+                  else { setNotice(`${file.type}: este módulo ainda está em desenvolvimento.`); window.setTimeout(() => setNotice(''), 4500) }
+                  setMobileMenu(false)
+                }}>
+                  <div className="file-row-icon"><Icon size={19} /></div>
+                  <div className="file-info"><b>{file.title}</b><small>{file.type} · {file.edited}</small></div>
+                </button>
+              }) : <div className="empty-state">Ainda não existem ficheiros guardados.</div>}
+            </div>
+          </section>}
+          {activeView === 'inicio' && <section className="welcome">
             <div>
               <div className="eyebrow"><Sparkles size={14} /> PRODUTIVIDADE, COM IDENTIDADE</div>
               <h1>O seu trabalho.<br /><span>Um só espaço.</span></h1>
@@ -93,9 +135,9 @@ export default function App() {
               <div className="art-sheet art-sheet-back"><div /><div /><div /></div>
               <div className="art-dot" />
             </div>
-          </section>
+          </section>}
 
-          <section className="section">
+          {activeView === 'inicio' && <section className="section">
             <div className="section-heading"><div><h2>Criar novo</h2><p>Comece com um ficheiro em branco.</p></div></div>
             <div className="create-grid">
               {types.map(({ name, description, icon: Icon, color }) => (
@@ -106,21 +148,23 @@ export default function App() {
                 </button>
               ))}
             </div>
-          </section>
+          </section>}
 
-          <section className="section recent-section">
-            <div className="section-heading recent-heading"><div><h2>Recentes</h2><p>Continue de onde ficou.</p></div><button className="text-button">Ver todos <ArrowUpRight size={15} /></button></div>
+          {activeView === 'inicio' && <section className="section recent-section">
+            <div className="section-heading recent-heading"><div><h2>Recentes</h2><p>Continue de onde ficou.</p></div><button className="text-button" onClick={() => navigate("recentes")}>Ver todos <ArrowUpRight size={15} /></button></div>
             <div className="file-list">
               {filteredFiles.length ? filteredFiles.map((file, index) => {
                 const Icon = types.find((t) => t.name === file.type)?.icon ?? FileText
-                return <div className="file-row" key={`${file.title}-${index}`}>
+                return <button className="file-row" key={`${file.title}-${index}`} onClick={() => {
+                  if (file.type === 'Documento') setWriterOpen(true)
+                  else { setNotice(`${file.type}: este módulo ainda está em desenvolvimento.`); window.setTimeout(() => setNotice(''), 4500) }
+                }}>
                   <div className="file-row-icon"><Icon size={19} /></div>
                   <div className="file-info"><b>{file.title}</b><small>{file.type} · {file.edited}</small></div>
-                  <button className="icon-button" aria-label="Mais opções"><MoreHorizontal size={19} /></button>
-                </div>
+                </button>
               }) : <div className="empty-state">Não foram encontrados ficheiros.</div>}
             </div>
-          </section>
+          </section>}
           {notice && <div className="notice">{notice}</div>}
           <footer>MEDBI Docz <span>·</span> A sua produtividade, num só lugar.</footer>
         </div>
