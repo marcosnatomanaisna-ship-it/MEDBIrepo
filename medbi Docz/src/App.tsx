@@ -25,36 +25,47 @@ export default function App() {
   const [files, setFiles] = useState<DocFile[]>(() => {
     try {
       const current = localStorage.getItem('medbi-docz-files-v2')
-      const previous = localStorage.getItem('medbi-docz-files-v1')
-      const source = current || previous || '[]'
-      const parsed = JSON.parse(source) as Array<{id?: string; title: string; type: DocType; edited: string}>
-      const migrated = parsed.map((f, i) => ({
-        ...f,
-        id: f.id || `legacy-${i}-${Date.now()}`
-      }))
-
-      // Preserve the old single-document content in the first legacy document only.
-      const migrationFlag = 'medbi-docz-legacy-content-migrated-v1'
-      if (!localStorage.getItem(migrationFlag)) {
+      if (current) {
+        const currentFiles = JSON.parse(current) as DocFile[]
+        const hasPerDocumentContent = currentFiles.some(file =>
+          file.type === 'Documento' && localStorage.getItem(`medbi-docz-document-${file.id}`)
+        )
         const oldContent = localStorage.getItem('medbi-writer-content')
         const oldTitle = localStorage.getItem('medbi-writer-title')
-        const documentFiles = migrated.filter((f) => f.type === 'Documento')
-        const oldestDocument = documentFiles[documentFiles.length - 1]
-        if (oldestDocument && oldContent !== null &&
-            !localStorage.getItem(`medbi-docz-document-${oldestDocument.id}`)) {
-          localStorage.setItem(
-            `medbi-docz-document-${oldestDocument.id}`,
-            JSON.stringify({
-              title: oldTitle || oldestDocument.title || 'Documento sem título',
-              content: oldContent
-            })
-          )
+        if (!hasPerDocumentContent && (oldContent || oldTitle)) {
+          const oldestDocument = [...currentFiles].reverse().find(file => file.type === 'Documento')
+          if (oldestDocument) {
+            localStorage.setItem(
+              `medbi-docz-document-${oldestDocument.id}`,
+              JSON.stringify({
+                title: oldTitle || oldestDocument.title || 'Documento sem título',
+                content: oldContent || '<p></p>'
+              })
+            )
+          }
         }
-        localStorage.setItem(migrationFlag, 'true')
+        return currentFiles
       }
 
+      const old = JSON.parse(localStorage.getItem('medbi-docz-files-v1') || '[]') as Array<{title:string;type:DocType;edited:string;id?:string}>
+      const migrated = old.map((file, index) => ({
+        ...file,
+        id: file.id || `legacy-${index}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`
+      }))
       localStorage.setItem('medbi-docz-files-v2', JSON.stringify(migrated))
       localStorage.setItem('medbi-docz-files-v1', JSON.stringify(migrated))
+      const oldContent = localStorage.getItem('medbi-writer-content')
+      const oldTitle = localStorage.getItem('medbi-writer-title')
+      const oldestDocument = [...migrated].reverse().find(file => file.type === 'Documento')
+      if (oldestDocument && (oldContent || oldTitle)) {
+        localStorage.setItem(
+          `medbi-docz-document-${oldestDocument.id}`,
+          JSON.stringify({
+            title: oldTitle || oldestDocument.title || 'Documento sem título',
+            content: oldContent || '<p></p>'
+          })
+        )
+      }
       return migrated
     } catch {
       return []
@@ -67,13 +78,20 @@ export default function App() {
   function updateFiles(nextFiles: DocFile[]) {
     setFiles(nextFiles)
     try {
-      localStorage.setItem('medbi-docz-files-v2', JSON.stringify(nextFiles))
-      localStorage.setItem('medbi-docz-files-v1', JSON.stringify(nextFiles))
-    } catch { /* storage may be unavailable */ }
+      const serialized = JSON.stringify(nextFiles)
+      localStorage.setItem('medbi-docz-files-v2', serialized)
+      localStorage.setItem('medbi-docz-files-v1', serialized)
+    } catch {
+      setNotice('Não foi possível guardar a lista de ficheiros neste dispositivo.')
+    }
   }
 
   function handleWriterSaved(id: string, title: string) {
-    updateFiles(files.map(file => file.id === id ? { ...file, title: title.trim() || 'Documento sem título', edited: 'Agora mesmo' } : file))
+    updateFiles(files.map(file =>
+      file.id === id
+        ? { ...file, title: title.trim() || 'Documento sem título', edited: 'Agora mesmo' }
+        : file
+    ))
   }
 
   function navigate(view: 'inicio' | 'recentes' | 'ficheiros') {

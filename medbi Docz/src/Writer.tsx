@@ -5,22 +5,64 @@ import {
   Type, FileText
 } from 'lucide-react'
 
-type Props = { dark: boolean; documentId: string; onBack: () => void; onSaved?: (id: string, title: string) => void }
+type Props = {
+  dark: boolean
+  documentId: string
+  onBack: () => void
+  onSaved?: (id: string, title: string) => void
+}
+
+type StoredDocument = { title: string; content: string }
 
 export default function Writer({ dark, documentId, onBack, onSaved }: Props) {
   const editorRef = useRef<HTMLDivElement>(null)
   const [title, setTitle] = useState('Documento sem título')
   const [saved, setSaved] = useState(true)
 
+  function persistDocument(nextTitle = title, nextContent?: string) {
+    const content = nextContent ?? editorRef.current?.innerHTML ?? '<p></p>'
+    const documentData: StoredDocument = { title: nextTitle, content }
+    try {
+      localStorage.setItem(`medbi-docz-document-${documentId}`, JSON.stringify(documentData))
+      onSaved?.(documentId, nextTitle)
+    } catch {
+      setSaved(false)
+    }
+  }
+
   useEffect(() => {
+    let documentData: StoredDocument = {
+      title: 'Documento sem título',
+      content: '<p></p>'
+    }
+
     const raw = localStorage.getItem(`medbi-docz-document-${documentId}`)
     if (raw) {
       try {
-        const doc = JSON.parse(raw) as { title: string; content: string }
-        setTitle(doc.title)
-        if (editorRef.current) editorRef.current.innerHTML = doc.content
-      } catch { if (editorRef.current) editorRef.current.innerHTML = '<p></p>' }
-    } else if (editorRef.current) editorRef.current.innerHTML = '<p></p>'
+        const parsed = JSON.parse(raw) as Partial<StoredDocument>
+        documentData = {
+          title: parsed.title || 'Documento sem título',
+          content: parsed.content || '<p></p>'
+        }
+      } catch {
+        documentData = { title: 'Documento sem título', content: '<p></p>' }
+      }
+    } else if (documentId.startsWith('legacy-')) {
+      // Preserve the old single document when migrating the first legacy item.
+      const oldContent = localStorage.getItem('medbi-writer-content')
+      const oldTitle = localStorage.getItem('medbi-writer-title')
+      if (oldContent || oldTitle) {
+        documentData = {
+          title: oldTitle || 'Documento sem título',
+          content: oldContent || '<p></p>'
+        }
+        localStorage.setItem(`medbi-docz-document-${documentId}`, JSON.stringify(documentData))
+      }
+    }
+
+    setTitle(documentData.title)
+    if (editorRef.current) editorRef.current.innerHTML = documentData.content
+    setSaved(true)
   }, [documentId])
 
   function command(name: string, value?: string) {
@@ -30,14 +72,19 @@ export default function Writer({ dark, documentId, onBack, onSaved }: Props) {
   }
 
   function saveDocument() {
-    if (!editorRef.current) return
-    const payload = {
-      title: title.trim() || 'Documento sem título',
-      content: editorRef.current.innerHTML
-    }
-    localStorage.setItem(`medbi-docz-document-${documentId}`, JSON.stringify(payload))
-    setTitle(payload.title)
-    onSaved?.(documentId, payload.title)
+    persistDocument()
+    setSaved(true)
+  }
+
+  function handleTitleChange(nextTitle: string) {
+    setTitle(nextTitle)
+    persistDocument(nextTitle)
+    setSaved(true)
+  }
+
+  function handleEditorInput() {
+    const content = editorRef.current?.innerHTML ?? '<p></p>'
+    persistDocument(title, content)
     setSaved(true)
   }
 
@@ -48,7 +95,7 @@ export default function Writer({ dark, documentId, onBack, onSaved }: Props) {
     const url = URL.createObjectURL(blob)
     const link = document.createElement('a')
     link.href = url
-    link.download = `${title.replace(/[\\/:*?"<>|]/g, '-').trim() || 'documento'}.doc`
+    link.download = `${title.replace(/[\\/:*?\"<>|]/g, '-').trim() || 'documento'}.doc`
     link.click()
     URL.revokeObjectURL(url)
   }
@@ -66,7 +113,7 @@ export default function Writer({ dark, documentId, onBack, onSaved }: Props) {
       </header>
       <div className="writer-titlebar">
         <FileText size={18}/>
-        <input aria-label="Nome do documento" value={title} onChange={(e) => { setTitle(e.target.value); setSaved(false) }} />
+        <input aria-label="Nome do documento" value={title} onChange={(e) => handleTitleChange(e.target.value)} />
       </div>
       <div className="writer-toolbar">
         <button title="Desfazer" onClick={() => command('undo')}><Undo2 size={17}/></button>
@@ -99,14 +146,14 @@ export default function Writer({ dark, documentId, onBack, onSaved }: Props) {
             role="textbox"
             aria-label="Área de edição do documento"
             aria-multiline="true"
-            onInput={() => setSaved(false)}
+            onInput={handleEditorInput}
           >
             <h1>Bem-vindo ao MEDBI Writer</h1>
             <p>Comece a escrever o seu documento aqui.</p>
           </div>
         </div>
       </main>
-      <footer className="writer-status"><span><Type size={14}/> MEDBI Writer</span><span>A edição é guardada localmente neste dispositivo quando carrega em Guardar.</span></footer>
+      <footer className="writer-status"><span><Type size={14}/> MEDBI Writer</span><span>A edição é guardada automaticamente neste dispositivo.</span></footer>
     </div>
   )
 }
