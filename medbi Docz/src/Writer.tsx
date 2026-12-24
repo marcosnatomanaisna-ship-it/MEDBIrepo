@@ -416,7 +416,7 @@ export default function Writer({ dark, documentId, onBack, onSaved }: Props) {
         </button>
         <div className="writer-brand">
           <span className="writer-mark">M</span>
-          <b>MEDBI <span>Writer</span></b>
+          <b>MEDBI <span>Writer</span> v2</b>
         </div>
         <div className="writer-actions">
           <span className="save-state">{failed ? 'Erro ao guardar' : saved ? 'Guardado neste dispositivo' : 'A guardar…'}</span>
