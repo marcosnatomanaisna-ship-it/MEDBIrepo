@@ -63,9 +63,22 @@ export default function App() {
         localStorage.setItem(migrationFlag, 'true')
       }
 
-      localStorage.setItem('medbi-docz-files-v2', JSON.stringify(migrated))
-      localStorage.setItem('medbi-docz-files-v1', JSON.stringify(migrated))
-      return migrated
+      // Retira das listas os documentos antigos que ficaram vazios.
+      const kept = migrated.filter((file) => {
+        if (file.type !== 'Documento') return true
+        const raw = localStorage.getItem(`medbi-docz-document-${file.id}`)
+        if (!raw) return true
+        try {
+          const body = new DOMParser().parseFromString(JSON.parse(raw).content || '', 'text/html').body
+          return !!body.textContent?.replace(/[\s\u200B]/g, '') || !!body.querySelector('img, table')
+        } catch {
+          return true
+        }
+      })
+
+      localStorage.setItem('medbi-docz-files-v2', JSON.stringify(kept))
+      localStorage.setItem('medbi-docz-files-v1', JSON.stringify(kept))
+      return kept
     } catch {
       return []
     }
@@ -74,13 +87,12 @@ export default function App() {
   const [writerDocId, setWriterDocId] = useState<string | null>(null)
   const [activeView, setActiveView] = useState<'inicio' | 'recentes' | 'ficheiros'>('inicio')
 
-  function handleWriterSaved(id: string, title: string) {
+  function handleWriterSaved(id: string, title: string, hasContent: boolean) {
     setFiles((current) => {
-      const next = current.map((file) =>
-        file.id === id
-          ? { ...file, title: title.trim() || 'Documento sem título', edited: 'Agora mesmo' }
-          : file
-      )
+      const others = current.filter((file) => file.id !== id)
+      const next: DocFile[] = hasContent
+        ? [{ id, title, type: 'Documento', edited: 'Agora mesmo' }, ...others]
+        : others
       try {
         localStorage.setItem('medbi-docz-files-v2', JSON.stringify(next))
         localStorage.setItem('medbi-docz-files-v1', JSON.stringify(next))
@@ -105,18 +117,10 @@ export default function App() {
     const id = createUniqueId(type)
     const newFile: DocFile = { id, title, type, edited: 'Agora mesmo' }
 
+    // O documento só entra nas listas depois de ter conteúdo.
     if (type === 'Documento') {
-      // Cria primeiro um registo vazio e exclusivo para este documento.
-      try {
-        localStorage.setItem(
-          `medbi-docz-document-${id}`,
-          JSON.stringify({ title: 'Documento sem título', content: '' })
-        )
-      } catch {
-        setNotice('Não foi possível criar o documento no armazenamento deste dispositivo.')
-        window.setTimeout(() => setNotice(''), 4500)
-        return
-      }
+      setWriterDocId(id)
+      return
     }
 
     setFiles((current) => {
@@ -129,11 +133,6 @@ export default function App() {
       }
       return next
     })
-
-    if (type === 'Documento') {
-      setWriterDocId(id)
-      return
-    }
 
     setNotice(`${type}: o módulo será desenvolvido numa próxima etapa.`)
     window.setTimeout(() => setNotice(''), 4500)

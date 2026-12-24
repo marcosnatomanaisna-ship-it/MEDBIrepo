@@ -1201,3 +1201,9 @@ footer span {
 }
 
 /* Offline: sem pedidos obrigatórios a fontes ou imagens externas. */
+
+@media (min-width: 641px) { .writer-toolbar { flex-wrap: wrap; } }
+.tool-color { display: inline-flex; align-items: center; gap: 4px; padding: 4px 6px; cursor: pointer; font-size: 12px; }
+.tool-color input[type="color"] { width: 22px; height: 22px; border: 0; padding: 0; background: none; }
+.writer-editor table { border-collapse: collapse; width: 100%; }
+.writer-editor td { min-width: 40px; }
