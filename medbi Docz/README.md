@@ -31,3 +31,11 @@ npm run preview
 
 ## Estado do projeto
 Esta é a base visual inicial. Os editores reais DOCX, PPTX e XLSX, autenticação, armazenamento em nuvem e integração com o motor de documentos serão implementados nas próximas etapas. Os botões de criação atuais são apenas uma demonstração da interface.
+
+
+## Modo offline (primeira etapa)
+- A aplicação inclui um Service Worker e um Web App Manifest.
+- Depois de abrir a versão publicada uma vez com internet, o navegador pode guardar a interface e abrir a aplicação sem ligação.
+- O MEDBI Writer guarda o documento atual no armazenamento local do navegador quando o utilizador carrega em **Guardar**.
+- A sincronização na nuvem e a gestão de múltiplos documentos offline ainda não estão implementadas.
+- Para testar o modo offline: abrir a aplicação online, aguardar que termine de carregar, fechar e voltar a abrir a partir do ícone instalado; depois desligar os dados móveis/Wi-Fi.
