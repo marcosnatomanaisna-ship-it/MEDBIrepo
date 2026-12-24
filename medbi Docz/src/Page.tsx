@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode, type PointerEvent } from 'react'
+import { useEffect, useRef, useState, type ReactNode, type MouseEvent } from 'react'
 
 export type Zone = 'header' | 'footer'
 export type Align = 'left' | 'center' | 'right'
@@ -77,7 +77,7 @@ export default function Page({ setup, zoom, children, editing, onEdit, onText }:
   const height = pages * STEP - GAP
 
   // Dois toques: na margem de cima edita o cabeçalho, na de baixo o rodapé, no meio volta ao texto.
-  function tap(event: PointerEvent<HTMLDivElement>) {
+  function tap(event: MouseEvent<HTMLDivElement>) {
     if ((event.target as HTMLElement).closest('input, button')) return
     const double = event.timeStamp - lastTap.current < 400
     lastTap.current = event.timeStamp
@@ -104,7 +104,7 @@ export default function Page({ setup, zoom, children, editing, onEdit, onText }:
     <div ref={box} className="sheet-box">
       <style ref={rules} media="screen" />
       <div className="sheet-size" style={{ width: W * scale, height: height * scale }}>
-        <div className={editing ? 'sheet editing' : 'sheet'} style={{ height, transform: `scale(${scale})` }} onPointerUp={tap}>
+        <div className={editing ? 'sheet editing' : 'sheet'} style={{ height, transform: `scale(${scale})` }} onClick={tap}>
           {Array.from({ length: pages }, (_, i) => (
             <div className="sheet-page" key={i} style={{ top: i * STEP }}>
               <i /><i /><i /><i />
