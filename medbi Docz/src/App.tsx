@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import Writer from './Writer'
 import {
   FileText, Presentation, Table2, File, Search, Plus, Menu,
   Moon, Sun, MoreHorizontal, Clock3, Folder, Cloud, ArrowUpRight,
@@ -28,17 +29,24 @@ export default function App() {
   const [search, setSearch] = useState('')
   const [files, setFiles] = useState<DocFile[]>(initialFiles)
   const [notice, setNotice] = useState('')
+  const [writerOpen, setWriterOpen] = useState(false)
 
   function createFile(type: DocType) {
     const title = type === 'Documento' ? 'Documento sem título' :
       type === 'Apresentação' ? 'Apresentação sem título' :
       type === 'Folha de cálculo' ? 'Folha de cálculo sem título' : 'PDF'
     setFiles((current) => [{ title, type, edited: 'Agora mesmo' }, ...current])
-    setNotice(`${type} criado na demonstração. O editor será ligado na próxima etapa.`)
+    if (type === 'Documento') {
+      setWriterOpen(true)
+      return
+    }
+    setNotice(`${type}: o módulo será desenvolvido numa próxima etapa.`)
     window.setTimeout(() => setNotice(''), 4500)
   }
 
   const filteredFiles = files.filter((file) => file.title.toLowerCase().includes(search.toLowerCase()))
+
+  if (writerOpen) return <Writer dark={dark} onBack={() => setWriterOpen(false)} />
 
   return (
     <div className={dark ? 'app dark' : 'app'}>
