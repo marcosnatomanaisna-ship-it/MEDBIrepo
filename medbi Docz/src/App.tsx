@@ -14,17 +14,19 @@ const types: { name: DocType; description: string; icon: typeof FileText; color:
   { name: 'PDF', description: 'Leia e organize PDFs', icon: File, color: 'bg-slate-100 text-slate-800' },
 ]
 
-const initialFiles = [
+type DocFile = { title: string; type: DocType; edited: string }
+
+const initialFiles: DocFile[] = [
   { title: 'Bem-vindo ao MEDBI Docz', type: 'Documento', edited: 'Agora mesmo' },
   { title: 'Apresentação sem título', type: 'Apresentação', edited: 'Ainda não editado' },
   { title: 'Folha de cálculo sem título', type: 'Folha de cálculo', edited: 'Ainda não editado' },
-] as const
+]
 
 export default function App() {
   const [dark, setDark] = useState(false)
   const [mobileMenu, setMobileMenu] = useState(false)
   const [search, setSearch] = useState('')
-  const [files, setFiles] = useState([...initialFiles])
+  const [files, setFiles] = useState<DocFile[]>(initialFiles)
   const [notice, setNotice] = useState('')
 
   function createFile(type: DocType) {
