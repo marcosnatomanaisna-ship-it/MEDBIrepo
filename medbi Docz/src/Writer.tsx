@@ -4,7 +4,10 @@ import {
   AlignCenter, AlignRight, Undo2, Redo2, Download, Save, Printer,
   Type, FileText, AlignJustify, Link2, ImagePlus, Table2
 } from 'lucide-react'
-import Page, { emptySetup, type PageSetup } from './Page'
+import Page, { emptySetup, readSetup, type PageSetup, type Zone, type ZoneStyle, type Align } from './Page'
+import { createHistory } from './history'
+import { buildPrint } from './output'
+import { buildDocx } from './docx'
 
 type Props = {
   dark: boolean
@@ -104,6 +107,105 @@ export default function Writer({ dark, documentId, onBack, onSaved }: Props) {
   const flushRef = useRef(() => {})
   const [tab, setTab] = useState('Formatar')
   const [active, setActive] = useState<string[]>([])
+  const [editing, setEditing] = useState<Zone | null>(null)
+  const [table, setTable] = useState<{ x: number; y: number; w: number; h: number } | null>(null)
+  const cellRef = useRef<HTMLTableCellElement | null>(null)
+
+  const history = useRef(createHistory())
+  const historyTimer = useRef<ReturnType<typeof setTimeout>>()
+
+  function record() {
+    clearTimeout(historyTimer.current)
+    if (editorRef.current) history.current.record(editorRef.current)
+  }
+
+  function travel(step: -1 | 1) {
+    record()
+    if (!history.current.move(editorRef.current!, step)) return
+    const selection = window.getSelection()
+    range.current = selection?.rangeCount ? selection.getRangeAt(0).cloneRange() : null
+    cellRef.current = null
+    setTable(null)
+    scheduleSave()
+  }
+
+  // Atalhos do teclado e do menu do sistema usam o mesmo histórico.
+  useEffect(() => {
+    const editor = editorRef.current!
+    const key = (e: KeyboardEvent) => {
+      const k = e.key.toLowerCase()
+      if (!(e.ctrlKey || e.metaKey) || (k !== 'z' && k !== 'y')) return
+      e.preventDefault()
+      travel(k === 'y' || e.shiftKey ? 1 : -1)
+    }
+    const before = (e: InputEvent) => {
+      if (e.inputType !== 'historyUndo' && e.inputType !== 'historyRedo') return
+      e.preventDefault()
+      travel(e.inputType === 'historyUndo' ? -1 : 1)
+    }
+    const print = () => buildPrint(editor, setupRef.current)
+    editor.addEventListener('keydown', key)
+    editor.addEventListener('beforeinput', before)
+    window.addEventListener('beforeprint', print)
+    return () => {
+      editor.removeEventListener('keydown', key)
+      editor.removeEventListener('beforeinput', before)
+      window.removeEventListener('beforeprint', print)
+      document.querySelector('.print-root')?.remove()
+      clearTimeout(historyTimer.current)
+    }
+  }, [documentId])
+
+  // Mede a tabela onde está o cursor, para colocar as faixas + à volta dela.
+  function locateTable() {
+    const editor = editorRef.current
+    const el = cellRef.current?.closest('table')
+    if (!editor || !el || !editor.contains(el)) return setTable(null)
+    setTable({ x: editor.offsetLeft + el.offsetLeft, y: editor.offsetTop + el.offsetTop, w: el.offsetWidth, h: el.offsetHeight })
+  }
+  // A paginação pode deslocar a tabela: volta a medir depois dela.
+  const relocate = () => setTimeout(locateTable, 80)
+
+  function changeTable(action: 'addRow' | 'addColumn' | 'removeRow' | 'removeColumn' | 'remove') {
+    const cell = cellRef.current
+    const el = cell?.closest('table')
+    if (!cell || !el) return
+    const blank = (model: HTMLTableCellElement) => {
+      const copy = model.cloneNode(false) as HTMLTableCellElement
+      copy.removeAttribute('colspan')
+      copy.removeAttribute('rowspan')
+      copy.innerHTML = '<br>'
+      return copy
+    }
+    record()
+    const rows = Array.from(el.rows)
+    const column = cell.cellIndex
+    if (action === 'addRow') {
+      const last = rows[rows.length - 1]
+      const row = document.createElement('tr')
+      row.append(...Array.from(last.cells, blank))
+      last.after(row)
+    } else if (action === 'addColumn') {
+      rows.forEach((row) => row.append(blank(row.cells[row.cells.length - 1])))
+    } else if (action === 'removeRow') {
+      (cell.parentElement as HTMLTableRowElement).remove()
+    } else if (action === 'removeColumn') {
+      rows.forEach((row) => row.cells[column]?.remove())
+    }
+    if (action === 'remove' || !el.rows.length || !el.rows[0].cells.length) el.remove()
+    if (!cell.isConnected) {
+      cellRef.current = el.isConnected ? el.rows[0].cells[0] : null
+      range.current = null
+      if (cellRef.current) window.getSelection()?.collapse(cellRef.current, 0)
+    }
+    record()
+    scheduleSave()
+    relocate()
+  }
+
+  function changeZone(name: Zone, change: Partial<ZoneStyle>) {
+    changeSetup({ [name]: { ...setupRef.current[name], ...change } })
+  }
 
   // Cada instância carrega exclusivamente o conteúdo associado ao seu documentId.
   useEffect(() => {
@@ -125,9 +227,14 @@ export default function Writer({ dark, documentId, onBack, onSaved }: Props) {
       editorRef.current.innerHTML = stored?.content || ''
     }
     titleRef.current = stored?.title || 'Documento sem título'
-    setupRef.current = stored?.setup || emptySetup
+    setupRef.current = readSetup(stored?.setup)
+    setEditing(null)
+    cellRef.current = null
+    setTable(null)
     setSetup(setupRef.current)
     dirty.current = false
+    clearTimeout(historyTimer.current)
+    if (editorRef.current) history.current.reset(editorRef.current)
     updateCount()
     setSaved(true)
   }, [documentId])
@@ -145,6 +252,7 @@ export default function Writer({ dark, documentId, onBack, onSaved }: Props) {
     if (!editor || !dirty.current) return true
     const name = titleRef.current.trim() || 'Documento sem título'
     const hasContent = !!editor.textContent?.replace(/[\s\u200B]/g, '') || !!editor.querySelector('img, table')
+      || !!(setupRef.current.header.text || setupRef.current.footer.text)
     try {
       if (hasContent) {
         localStorage.setItem(getDocumentKey(documentId), JSON.stringify({ title: name, content: editor.innerHTML, setup: setupRef.current }))
@@ -182,6 +290,9 @@ export default function Writer({ dark, documentId, onBack, onSaved }: Props) {
   function handleInput() {
     if (editorRef.current?.firstChild?.nodeType === Node.TEXT_NODE) document.execCommand('formatBlock', false, 'p')
     scheduleSave()
+    relocate()
+    clearTimeout(historyTimer.current)
+    historyTimer.current = setTimeout(record, 400)
   }
 
   useEffect(() => {
@@ -191,6 +302,11 @@ export default function Writer({ dark, documentId, onBack, onSaved }: Props) {
       if (selection?.rangeCount && editorRef.current?.contains(selection.anchorNode)) {
         range.current = selection.getRangeAt(0).cloneRange()
         refreshActive()
+        const node = selection.anchorNode
+        const el = node instanceof Element ? node : node?.parentElement
+        const cell = el?.closest('td, th') as HTMLTableCellElement | null
+        cellRef.current = cell && editorRef.current.contains(cell) ? cell : null
+        locateTable()
       }
     }
     window.addEventListener('pagehide', flush)
@@ -203,19 +319,23 @@ export default function Writer({ dark, documentId, onBack, onSaved }: Props) {
   }, [])
 
   function command(name: string, value?: string) {
+    if (name === 'undo' || name === 'redo') return travel(name === 'undo' ? -1 : 1)
     editorRef.current?.focus()
     const selection = window.getSelection()
     if (range.current && selection) {
       selection.removeAllRanges()
       selection.addRange(range.current)
     }
+    record()
     if (name === 'fontName') applyFont(editorRef.current!, 'fontFamily', value!)
     else if (name === 'fontSize') applyFont(editorRef.current!, 'fontSize', `${value}pt`)
     else document.execCommand(name, false, value)
     const now = window.getSelection()
     if (now?.rangeCount) range.current = now.getRangeAt(0).cloneRange()
     refreshActive()
+    record()
     scheduleSave()
+    relocate()
   }
 
   function refreshActive() {
@@ -276,18 +396,16 @@ export default function Writer({ dark, documentId, onBack, onSaved }: Props) {
   }
 
   function exportDocument() {
-    const body = FONTS.reduce((html, [font, , word]) => html.split(`face="${font}"`).join(`face="${word}"`), editorRef.current?.innerHTML || '')
     const safeTitle = title.replace(/[\\/:*?"<>|]/g, '-').trim() || 'documento'
-    const html = `<!doctype html><html><head><meta charset="utf-8"><title>${safeTitle}</title></head><body>${body}</body></html>`
-    const blob = new Blob([html], { type: 'application/msword' })
+    const blob = buildDocx(editorRef.current!, setupRef.current)
     const url = URL.createObjectURL(blob)
     const link = document.createElement('a')
     link.href = url
-    link.download = `${safeTitle}.doc`
+    link.download = `${safeTitle}.docx`
     document.body.appendChild(link)
     link.click()
     link.remove()
-    URL.revokeObjectURL(url)
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
 
   return (
@@ -326,6 +444,30 @@ export default function Writer({ dark, documentId, onBack, onSaved }: Props) {
       </div>
 
       <div className="ribbon" onMouseDown={(e) => { if ((e.target as HTMLElement).closest('button')) e.preventDefault() }}>
+        {editing ? <>
+          <div className="ribbon-row">
+            <b>{editing === 'header' ? 'Cabeçalho' : 'Rodapé'}</b>
+            <button onClick={() => setEditing(editing === 'header' ? 'footer' : 'header')}>{editing === 'header' ? 'Ir para o rodapé' : 'Ir para o cabeçalho'}</button>
+            <button onClick={() => setEditing(null)}>Fechar</button>
+          </div>
+          <div className="ribbon-row">
+            {([['left', 'Alinhar à esquerda', AlignLeft], ['center', 'Centrar', AlignCenter], ['right', 'Alinhar à direita', AlignRight]] as const).map(([align, label, Icon]) =>
+              <button key={align} aria-label={label} aria-pressed={setup[editing].align === align} onClick={() => changeZone(editing, { align })}><Icon size={19} /></button>)}
+            <button aria-label="Negrito" aria-pressed={setup[editing].bold} onClick={() => changeZone(editing, { bold: !setup[editing].bold })}><Bold size={19} /></button>
+            <button aria-label="Itálico" aria-pressed={setup[editing].italic} onClick={() => changeZone(editing, { italic: !setup[editing].italic })}><Italic size={19} /></button>
+          </div>
+          <div className="ribbon-row">
+            <select aria-label="Tipo de letra" value={setup[editing].font} onChange={(e) => changeZone(editing, { font: e.target.value })}>
+              {FONTS.map(([font, label]) => <option key={font} value={font}>{label}</option>)}
+            </select>
+            <select aria-label="Tamanho da letra" value={setup[editing].size} onChange={(e) => changeZone(editing, { size: Number(e.target.value) })}>
+              {[8, 9, 10, 11, 12, 14, 16, 18].map((size) => <option key={size} value={size}>{size}</option>)}
+            </select>
+            <select aria-label="Numeração de páginas" value={setup.number} onChange={(e) => changeSetup({ number: e.target.value as 'none' | Align, numberAt: editing })}>
+              <option value="none">Sem números</option><option value="left">Número à esquerda</option><option value="center">Número ao centro</option><option value="right">Número à direita</option>
+            </select>
+          </div>
+        </> : <>
         <div className="ribbon-tabs">
           {['Formatar', 'Parágrafo', 'Inserir'].map((name) => <button key={name} className={tab === name ? 'on' : ''} onClick={() => setTab(name)}>{name}</button>)}
           <button title="Desfazer" onClick={() => command('undo')}><Undo2 size={18} /></button>
@@ -366,22 +508,25 @@ export default function Writer({ dark, documentId, onBack, onSaved }: Props) {
           <button title="Aumentar avanço" onClick={() => command('indent')}>⇥</button>
         </div>}
         {tab === 'Inserir' && <div className="ribbon-row">
-          <input aria-label="Cabeçalho" placeholder="Cabeçalho" value={setup.header} onChange={(e) => changeSetup({ header: e.target.value })} />
-          <input aria-label="Rodapé" placeholder="Rodapé" value={setup.footer} onChange={(e) => changeSetup({ footer: e.target.value })} />
-          <select aria-label="Numeração de páginas" value={setup.number} onChange={(e) => changeSetup({ number: e.target.value as PageSetup['number'] })}>
-            <option value="none">Sem números</option><option value="center">Número ao centro</option><option value="right">Número à direita</option>
-          </select>
+          <button onClick={() => setEditing('header')}>Cabeçalho</button>
+          <button onClick={() => setEditing('footer')}>Rodapé</button>
         </div>}
         {tab === 'Inserir' && <div className="ribbon-row">
           <label title="Imagem"><ImagePlus size={19} /> Imagem<input type="file" accept="image/*" hidden onChange={(e) => { insertImage(e.target.files?.[0]); e.target.value = '' }} /></label>
           <button onClick={insertTable}><Table2 size={19} /> Tabela</button>
           <button onClick={insertLink}><Link2 size={19} /> Ligação</button>
-          <button onClick={() => window.print()}><Printer size={19} /> Imprimir</button>
+          <button onClick={() => { buildPrint(editorRef.current!, setupRef.current); window.print() }}><Printer size={19} /> Imprimir</button>
         </div>}
+        {table && <div className="ribbon-row">
+          <button onClick={() => changeTable('removeRow')}>Apagar linha</button>
+          <button onClick={() => changeTable('removeColumn')}>Apagar coluna</button>
+          <button onClick={() => changeTable('remove')}>Apagar tabela</button>
+        </div>}
+        </>}
       </div>
 
       <main className="writer-workspace">
-        <Page setup={setup} zoom={zoom}>
+        <Page setup={setup} zoom={zoom} editing={editing} onEdit={setEditing} onText={(zone, text) => changeZone(zone, { text })}>
           <div
             ref={editorRef}
             className="writer-editor"
@@ -392,6 +537,10 @@ export default function Writer({ dark, documentId, onBack, onSaved }: Props) {
             aria-multiline="true"
             onInput={handleInput}
           />
+          {table && !editing && <div onMouseDown={(e) => e.preventDefault()}>
+            <button className="table-add" aria-label="Adicionar linha" style={{ left: table.x, top: table.y + table.h + 2, width: table.w, height: 26 }} onClick={() => changeTable('addRow')}>+</button>
+            <button className="table-add" aria-label="Adicionar coluna" style={{ left: table.x + table.w + 2, top: table.y, width: 26, height: table.h }} onClick={() => changeTable('addColumn')}>+</button>
+          </div>}
         </Page>
       </main>
 

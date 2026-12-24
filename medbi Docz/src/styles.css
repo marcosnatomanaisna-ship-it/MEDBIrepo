@@ -1256,3 +1256,26 @@ footer span {
 .sheet .writer-editor { font: 12pt/1.5 Carlito, Calibri, sans-serif; }
 .sheet .writer-editor p { margin: 0 0 8px; }
 @media print { .writer-app { height: auto; overflow: visible; } }
+
+/* Tabelas editáveis e edição do cabeçalho e rodapé */
+.sheet .writer-editor table { table-layout: fixed; }
+.sheet .writer-editor td, .sheet .writer-editor th { overflow-wrap: anywhere; vertical-align: top; }
+.table-add { position: absolute; z-index: 2; padding: 0; border: 1px dashed #2563eb; border-radius: 4px; background: #2563eb1a; color: #2563eb; font: 700 18px/1 Arimo, Arial, sans-serif; }
+.sheet .zone-input { z-index: 3; box-sizing: border-box; border: 0; border-bottom: 1px dashed #2563eb; border-radius: 0; background: #fff; color: #222; outline: 0; }
+.sheet.editing .writer-editor { opacity: .45; }
+@media print { .table-add { display: none !important; } }
+.sheet .zone-input { width: 602px; padding: 0; }
+.sheet-number.at-header { top: 20px; bottom: auto; }
+
+/* Impressão: uma folha por página, com cabeçalho, rodapé e número */
+.print-root { display: none; }
+@media print {
+  @page { size: A4; margin: 0; }
+  html, body { margin: 0 !important; padding: 0 !important; background: #fff !important; }
+  body > :not(.print-root) { display: none !important; }
+  body > .print-root.sheet { display: block !important; position: static; transform: none; width: 794px; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .print-page { position: relative; width: 794px; height: 1122px; overflow: hidden; break-after: page; }
+  .print-page:last-child { break-after: auto; }
+  .print-root .sheet-page { display: block !important; top: 0; height: 1122px; border: 0; box-shadow: none; }
+  .print-root.sheet .writer-editor { position: absolute; top: 96px; left: 96px; width: 602px; height: 931px; min-height: 0; padding: 0; color: #000; }
+}
