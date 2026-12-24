@@ -17,63 +17,64 @@ type StoredDocument = {
   content: string
 }
 
-const storageKey = (id: string) => `medbi-docz-document-${id}`
+const getDocumentKey = (id: string) => `medbi-docz-document-${id}`
 
 export default function Writer({ dark, documentId, onBack, onSaved }: Props) {
   const editorRef = useRef<HTMLDivElement>(null)
-  const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [title, setTitle] = useState('Documento sem título')
   const [saved, setSaved] = useState(true)
 
-  // Carrega exclusivamente o conteúdo associado ao ID deste documento.
-  // Um documento sem registo começa realmente vazio.
+  // Ao mudar de documento, carregar apenas os dados do respetivo ID.
   useEffect(() => {
-    if (saveTimerRef.current) clearTimeout(saveTimerRef.current)
-
-    let doc: StoredDocument | null = null
-    try {
-      const raw = localStorage.getItem(storageKey(documentId))
-      if (raw) doc = JSON.parse(raw) as StoredDocument
-    } catch {
-      doc = null
+    if (saveTimer.current) {
+      clearTimeout(saveTimer.current)
+      saveTimer.current = null
     }
 
-    const nextTitle = doc?.title?.trim() || 'Documento sem título'
-    setTitle(nextTitle)
+    let stored: StoredDocument | null = null
+    try {
+      const raw = localStorage.getItem(getDocumentKey(documentId))
+      if (raw) stored = JSON.parse(raw) as StoredDocument
+    } catch {
+      stored = null
+    }
 
+    const loadedTitle = stored?.title || 'Documento sem título'
+    setTitle(loadedTitle)
+
+    // Sem dados guardados = página realmente vazia.
     if (editorRef.current) {
-      editorRef.current.innerHTML = doc?.content || ''
+      editorRef.current.innerHTML = stored?.content || ''
     }
     setSaved(true)
   }, [documentId])
 
-  function persistDocument(nextTitle = title) {
-    const content = editorRef.current?.innerHTML ?? ''
+  function saveDocument(titleToSave = title) {
     const data: StoredDocument = {
-      title: nextTitle.trim() || 'Documento sem título',
-      content
+      title: titleToSave.trim() || 'Documento sem título',
+      content: editorRef.current?.innerHTML || ''
     }
 
     try {
-      localStorage.setItem(storageKey(documentId), JSON.stringify(data))
+      localStorage.setItem(getDocumentKey(documentId), JSON.stringify(data))
       onSaved?.(documentId, data.title)
       setSaved(true)
-    } catch {
+    } catch (error) {
+      console.error('Não foi possível guardar o documento:', error)
       setSaved(false)
     }
   }
 
-  function scheduleSave(nextTitle = title) {
+  function scheduleSave(titleToSave = title) {
     setSaved(false)
-    if (saveTimerRef.current) clearTimeout(saveTimerRef.current)
-    saveTimerRef.current = setTimeout(() => {
-      persistDocument(nextTitle)
-    }, 700)
+    if (saveTimer.current) clearTimeout(saveTimer.current)
+    saveTimer.current = setTimeout(() => saveDocument(titleToSave), 650)
   }
 
   useEffect(() => {
     return () => {
-      if (saveTimerRef.current) clearTimeout(saveTimerRef.current)
+      if (saveTimer.current) clearTimeout(saveTimer.current)
     }
   }, [])
 
@@ -84,13 +85,13 @@ export default function Writer({ dark, documentId, onBack, onSaved }: Props) {
   }
 
   function handleBack() {
-    if (saveTimerRef.current) clearTimeout(saveTimerRef.current)
-    persistDocument()
+    if (saveTimer.current) clearTimeout(saveTimer.current)
+    saveDocument()
     onBack()
   }
 
   function exportDocument() {
-    const body = editorRef.current?.innerHTML ?? ''
+    const body = editorRef.current?.innerHTML || ''
     const safeTitle = title.replace(/[\\/:*?"<>|]/g, '-').trim() || 'documento'
     const html = `<!doctype html><html><head><meta charset="utf-8"><title>${safeTitle}</title></head><body>${body}</body></html>`
     const blob = new Blob([html], { type: 'application/msword' })
@@ -114,7 +115,10 @@ export default function Writer({ dark, documentId, onBack, onSaved }: Props) {
         </div>
         <div className="writer-actions">
           <span className="save-state">{saved ? 'Guardado neste dispositivo' : 'A guardar…'}</span>
-          <button className="writer-action" onClick={() => persistDocument()}>
+          <button className="writer-action" onClick={() => {
+            if (saveTimer.current) clearTimeout(saveTimer.current)
+            saveDocument()
+          }}>
             <Save size={16} /> Guardar
           </button>
           <button className="writer-action primary" onClick={exportDocument}>
@@ -178,7 +182,7 @@ export default function Writer({ dark, documentId, onBack, onSaved }: Props) {
 
       <footer className="writer-status">
         <span><Type size={14} /> MEDBI Writer</span>
-        <span>{saved ? 'Guardado neste dispositivo' : 'As alterações serão guardadas automaticamente.'}</span>
+        <span>{saved ? 'Guardado neste dispositivo' : 'A guardar automaticamente…'}</span>
       </footer>
     </div>
   )
