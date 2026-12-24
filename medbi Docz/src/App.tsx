@@ -15,13 +15,8 @@ const types: { name: DocType; description: string; icon: typeof FileText; color:
   { name: 'PDF', description: 'Leia e organize PDFs', icon: File, color: 'bg-slate-100 text-slate-800' },
 ]
 
-type DocFile = { title: string; type: DocType; edited: string }
+type DocFile = { id: string; title: string; type: DocType; edited: string }
 
-const initialFiles: DocFile[] = [
-  { title: 'Bem-vindo ao MEDBI Docz', type: 'Documento', edited: 'Agora mesmo' },
-  { title: 'Apresentação sem título', type: 'Apresentação', edited: 'Ainda não editado' },
-  { title: 'Folha de cálculo sem título', type: 'Folha de cálculo', edited: 'Ainda não editado' },
-]
 
 export default function App() {
   const [dark, setDark] = useState(false)
@@ -29,14 +24,16 @@ export default function App() {
   const [search, setSearch] = useState('')
   const [files, setFiles] = useState<DocFile[]>(() => {
     try {
-      const stored = localStorage.getItem('medbi-docz-files-v1')
-      return stored ? JSON.parse(stored) as DocFile[] : initialFiles
-    } catch {
-      return initialFiles
-    }
+      const stored = localStorage.getItem('medbi-docz-files-v2')
+      if (stored) return JSON.parse(stored) as DocFile[]
+      const old = JSON.parse(localStorage.getItem('medbi-docz-files-v1') || '[]') as Array<{title:string;type:DocType;edited:string}>
+      const migrated = old.map((f, i) => ({ ...f, id: `legacy-${i}-${Date.now()}` }))
+      if (migrated.length) localStorage.setItem('medbi-docz-files-v2', JSON.stringify(migrated))
+      return migrated
+    } catch { return [] }
   })
   const [notice, setNotice] = useState('')
-  const [writerOpen, setWriterOpen] = useState(false)
+  const [writerDocId, setWriterDocId] = useState<string | null>(null)
   const [activeView, setActiveView] = useState<'inicio' | 'recentes' | 'ficheiros'>('inicio')
 
   function updateFiles(nextFiles: DocFile[]) {
@@ -44,12 +41,8 @@ export default function App() {
     try { localStorage.setItem('medbi-docz-files-v1', JSON.stringify(nextFiles)) } catch { /* storage may be unavailable */ }
   }
 
-  function handleWriterSaved(title: string) {
-    const nextFiles = [
-      { title: title.trim() || 'Documento sem título', type: 'Documento' as DocType, edited: 'Agora mesmo' },
-      ...files.filter((file) => !(file.type === 'Documento' && file.title === title))
-    ]
-    updateFiles(nextFiles)
+  function handleWriterSaved(id: string, title: string) {
+    updateFiles(files.map(file => file.id === id ? { ...file, title: title.trim() || 'Documento sem título', edited: 'Agora mesmo' } : file))
   }
 
   function navigate(view: 'inicio' | 'recentes' | 'ficheiros') {
@@ -61,9 +54,10 @@ export default function App() {
     const title = type === 'Documento' ? 'Documento sem título' :
       type === 'Apresentação' ? 'Apresentação sem título' :
       type === 'Folha de cálculo' ? 'Folha de cálculo sem título' : 'PDF'
-    updateFiles([{ title, type, edited: 'Agora mesmo' }, ...files])
+    const id = `${type === 'Documento' ? 'doc' : 'file'}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
+    updateFiles([{ id, title, type, edited: 'Agora mesmo' }, ...files])
     if (type === 'Documento') {
-      setWriterOpen(true)
+      setWriterDocId(id)
       return
     }
     setNotice(`${type}: o módulo será desenvolvido numa próxima etapa.`)
@@ -72,7 +66,7 @@ export default function App() {
 
   const filteredFiles = files.filter((file) => file.title.toLowerCase().includes(search.toLowerCase()))
 
-  if (writerOpen) return <Writer dark={dark} onBack={() => setWriterOpen(false)} onSaved={handleWriterSaved} />
+  if (writerDocId) return <Writer key={writerDocId} dark={dark} documentId={writerDocId} onBack={() => setWriterDocId(null)} onSaved={handleWriterSaved} />
 
   return (
     <div className={dark ? 'app dark' : 'app'}>
@@ -113,8 +107,8 @@ export default function App() {
             <div className="file-list">
               {filteredFiles.length ? filteredFiles.map((file, index) => {
                 const Icon = types.find((t) => t.name === file.type)?.icon ?? FileText
-                return <button className="file-row" key={`${file.title}-${index}`} onClick={() => {
-                  if (file.type === 'Documento') setWriterOpen(true)
+                return <button className="file-row" key={file.id} onClick={() => {
+                  if (file.type === 'Documento') setWriterDocId(file.id)
                   else { setNotice(`${file.type}: este módulo ainda está em desenvolvimento.`); window.setTimeout(() => setNotice(''), 4500) }
                   setMobileMenu(false)
                 }}>
@@ -155,8 +149,8 @@ export default function App() {
             <div className="file-list">
               {filteredFiles.length ? filteredFiles.map((file, index) => {
                 const Icon = types.find((t) => t.name === file.type)?.icon ?? FileText
-                return <button className="file-row" key={`${file.title}-${index}`} onClick={() => {
-                  if (file.type === 'Documento') setWriterOpen(true)
+                return <button className="file-row" key={file.id} onClick={() => {
+                  if (file.type === 'Documento') setWriterDocId(file.id)
                   else { setNotice(`${file.type}: este módulo ainda está em desenvolvimento.`); window.setTimeout(() => setNotice(''), 4500) }
                 }}>
                   <div className="file-row-icon"><Icon size={19} /></div>

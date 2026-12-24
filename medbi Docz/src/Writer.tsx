@@ -13,11 +13,15 @@ export default function Writer({ dark, onBack, onSaved }: Props) {
   const [saved, setSaved] = useState(true)
 
   useEffect(() => {
-    const savedContent = localStorage.getItem('medbi-writer-content')
-    const savedTitle = localStorage.getItem('medbi-writer-title')
-    if (savedContent && editorRef.current) editorRef.current.innerHTML = savedContent
-    if (savedTitle) setTitle(savedTitle)
-  }, [])
+    const raw = localStorage.getItem(`medbi-docz-document-${documentId}`)
+    if (raw) {
+      try {
+        const doc = JSON.parse(raw) as { title: string; content: string }
+        setTitle(doc.title)
+        if (editorRef.current) editorRef.current.innerHTML = doc.content
+      } catch { if (editorRef.current) editorRef.current.innerHTML = '<p></p>' }
+    } else if (editorRef.current) editorRef.current.innerHTML = '<p></p>'
+  }, [documentId])
 
   function command(name: string, value?: string) {
     editorRef.current?.focus()
