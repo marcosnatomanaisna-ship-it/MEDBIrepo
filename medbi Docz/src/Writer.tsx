@@ -4,6 +4,7 @@ import {
   AlignCenter, AlignRight, Undo2, Redo2, Download, Save, Printer,
   Type, FileText, AlignJustify, Link2, ImagePlus, Table2
 } from 'lucide-react'
+import Page, { emptySetup, type PageSetup } from './Page'
 
 type Props = {
   dark: boolean
@@ -15,6 +16,7 @@ type Props = {
 type StoredDocument = {
   title: string
   content: string
+  setup?: PageSetup
 }
 
 // Fontes livres com as mesmas medidas das do Word (o Android não traz Arial, Calibri, etc.).
@@ -30,6 +32,9 @@ export default function Writer({ dark, documentId, onBack, onSaved }: Props) {
   const [failed, setFailed] = useState(false)
   const [count, setCount] = useState({ words: 0, chars: 0 })
   const titleRef = useRef(title)
+  const [setup, setSetup] = useState<PageSetup>(emptySetup)
+  const setupRef = useRef(setup)
+  const [zoom, setZoom] = useState(1)
   const dirty = useRef(false)
   const range = useRef<Range | null>(null)
   const flushRef = useRef(() => {})
@@ -56,6 +61,8 @@ export default function Writer({ dark, documentId, onBack, onSaved }: Props) {
       editorRef.current.innerHTML = stored?.content || ''
     }
     titleRef.current = stored?.title || 'Documento sem título'
+    setupRef.current = stored?.setup || emptySetup
+    setSetup(setupRef.current)
     dirty.current = false
     updateCount()
     setSaved(true)
@@ -76,7 +83,7 @@ export default function Writer({ dark, documentId, onBack, onSaved }: Props) {
     const hasContent = !!editor.textContent?.replace(/[\s\u200B]/g, '') || !!editor.querySelector('img, table')
     try {
       if (hasContent) {
-        localStorage.setItem(getDocumentKey(documentId), JSON.stringify({ title: name, content: editor.innerHTML }))
+        localStorage.setItem(getDocumentKey(documentId), JSON.stringify({ title: name, content: editor.innerHTML, setup: setupRef.current }))
       } else {
         localStorage.removeItem(getDocumentKey(documentId))
       }
@@ -99,6 +106,18 @@ export default function Writer({ dark, documentId, onBack, onSaved }: Props) {
     updateCount()
     if (saveTimer.current) clearTimeout(saveTimer.current)
     saveTimer.current = setTimeout(() => flushRef.current(), 650)
+  }
+
+  function changeSetup(change: Partial<PageSetup>) {
+    setupRef.current = { ...setupRef.current, ...change }
+    setSetup(setupRef.current)
+    scheduleSave()
+  }
+
+  // A primeira linha tem de ficar num parágrafo para a paginação a poder mover.
+  function handleInput() {
+    if (editorRef.current?.firstChild?.nodeType === Node.TEXT_NODE) document.execCommand('formatBlock', false, 'p')
+    scheduleSave()
   }
 
   useEffect(() => {
@@ -272,6 +291,13 @@ export default function Writer({ dark, documentId, onBack, onSaved }: Props) {
           <button title="Aumentar avanço" onClick={() => command('indent')}>⇥</button>
         </div>}
         {tab === 'Inserir' && <div className="ribbon-row">
+          <input aria-label="Cabeçalho" placeholder="Cabeçalho" value={setup.header} onChange={(e) => changeSetup({ header: e.target.value })} />
+          <input aria-label="Rodapé" placeholder="Rodapé" value={setup.footer} onChange={(e) => changeSetup({ footer: e.target.value })} />
+          <select aria-label="Numeração de páginas" value={setup.number} onChange={(e) => changeSetup({ number: e.target.value as PageSetup['number'] })}>
+            <option value="none">Sem números</option><option value="center">Número ao centro</option><option value="right">Número à direita</option>
+          </select>
+        </div>}
+        {tab === 'Inserir' && <div className="ribbon-row">
           <label title="Imagem"><ImagePlus size={19} /> Imagem<input type="file" accept="image/*" hidden onChange={(e) => { insertImage(e.target.files?.[0]); e.target.value = '' }} /></label>
           <button onClick={insertTable}><Table2 size={19} /> Tabela</button>
           <button onClick={insertLink}><Link2 size={19} /> Ligação</button>
@@ -280,7 +306,7 @@ export default function Writer({ dark, documentId, onBack, onSaved }: Props) {
       </div>
 
       <main className="writer-workspace">
-        <div className="paper">
+        <Page setup={setup} zoom={zoom}>
           <div
             ref={editorRef}
             className="writer-editor"
@@ -289,14 +315,19 @@ export default function Writer({ dark, documentId, onBack, onSaved }: Props) {
             role="textbox"
             aria-label="Área de edição do documento"
             aria-multiline="true"
-            onInput={() => scheduleSave()}
+            onInput={handleInput}
           />
-        </div>
+        </Page>
       </main>
 
       <footer className="writer-status">
         <span><Type size={14} /> {count.words} palavras, {count.chars} caracteres</span>
         <span>{failed ? 'Erro ao guardar: armazenamento cheio ou indisponível' : saved ? 'Guardado neste dispositivo' : 'A guardar automaticamente…'}</span>
+        <span className="zoom">
+          <button aria-label="Reduzir" onClick={() => setZoom((z) => Math.max(0.5, z - 0.25))}>−</button>
+          {Math.round(zoom * 100)}%
+          <button aria-label="Ampliar" onClick={() => setZoom((z) => Math.min(3, z + 0.25))}>+</button>
+        </span>
       </footer>
     </div>
   )

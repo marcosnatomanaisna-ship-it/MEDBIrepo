@@ -1221,3 +1221,28 @@ footer span {
 .ribbon input[type="color"] { width: 18px; height: 22px; border: 0; padding: 0; background: none; }
 @media print { .ribbon { display: none !important; } }
 .ribbon input[type="color"] { flex-shrink: 0; } .ribbon label { font-size: 11px; gap: 2px; }
+
+/* Folhas A4 (Page.tsx) */
+.writer-workspace { overflow: auto; }
+.sheet-box { width: 100%; min-width: 0; }
+.sheet-size { margin: 0 auto; }
+.sheet { position: relative; width: 794px; transform-origin: top left; }
+.sheet-page { position: absolute; left: 0; width: 794px; height: 1123px; background: #fff; color: #777; box-shadow: 0 2px 12px #0002; font: 12px Arimo, Arial, sans-serif; }
+.sheet-page i { position: absolute; width: 20px; height: 20px; border: 0 solid #ccc; }
+.sheet-page i:nth-child(1) { top: 76px; left: 76px; border-width: 0 1px 1px 0; }
+.sheet-page i:nth-child(2) { top: 76px; right: 76px; border-width: 0 0 1px 1px; }
+.sheet-page i:nth-child(3) { bottom: 76px; left: 76px; border-width: 1px 1px 0 0; }
+.sheet-page i:nth-child(4) { bottom: 76px; right: 76px; border-width: 1px 0 0 1px; }
+.sheet-head, .sheet-foot, .sheet-number { position: absolute; left: 96px; right: 96px; white-space: nowrap; overflow: hidden; }
+.sheet-head { top: 40px; }
+.sheet-foot { bottom: 48px; }
+.sheet-number { bottom: 28px; }
+.sheet .writer-editor { position: absolute; display: flow-root; top: 96px; left: 96px; width: 602px; min-height: 931px; padding: 0; }
+.ribbon input:not([type]) { flex: 1 1 0; min-width: 0; height: 40px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--text); font-size: 12px; padding: 0 8px; }
+.zoom { display: flex; align-items: center; gap: 4px; }
+.zoom button { width: 28px; height: 28px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--text); }
+@media print {
+  .sheet-page, .zoom { display: none !important; }
+  .sheet-size, .sheet { width: auto !important; height: auto !important; transform: none !important; }
+  .sheet .writer-editor { position: static; width: auto; }
+}
