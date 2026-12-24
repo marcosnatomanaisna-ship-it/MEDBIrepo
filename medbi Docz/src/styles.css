@@ -1280,13 +1280,5 @@ footer span {
   .print-root.sheet .writer-editor { position: absolute; top: 96px; left: 96px; width: 602px; height: 931px; min-height: 0; padding: 0; color: #000; }
 }
 
-/* TESTE DE VERSÃO: apagar este bloco (e o "v2" no Writer.tsx) depois de confirmar */
-.writer-app .writer-top { background: #7c3aed; }
-.writer-app .writer-back, .writer-app .writer-brand b, .writer-app .writer-brand span, .writer-app .save-state { color: #fff; }
-.writer-app .writer-brand .writer-mark { background: #fff; color: #7c3aed; }
-.sheet-box .sheet-page::before, .sheet-box .sheet-page::after { position: absolute; left: 0; right: 0; height: 96px; background: #7c3aed14; color: #7c3aed; font-size: 22px; text-align: right; padding-right: 8px; box-sizing: border-box; pointer-events: none; }
-.sheet-box .sheet-page::before { content: "2 toques: cabeçalho"; top: 0; }
-.sheet-box .sheet-page::after { content: "2 toques: rodapé"; bottom: 0; }
-
-/* Sem zoom no duplo toque (fica depois do teste) */
+/* Sem zoom no duplo toque */
 .sheet { touch-action: manipulation; }
