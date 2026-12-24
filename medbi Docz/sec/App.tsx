@@ -1,0 +1,120 @@
+import { useState } from 'react'
+import {
+  FileText, Presentation, Table2, File, Search, Plus, Menu,
+  Moon, Sun, MoreHorizontal, Clock3, Folder, Cloud, ArrowUpRight,
+  Sparkles, Settings, LayoutGrid
+} from 'lucide-react'
+
+type DocType = 'Documento' | 'Apresentação' | 'Folha de cálculo' | 'PDF'
+
+const types: { name: DocType; description: string; icon: typeof FileText; color: string }[] = [
+  { name: 'Documento', description: 'Escreva e edite textos', icon: FileText, color: 'bg-slate-100 text-slate-800' },
+  { name: 'Apresentação', description: 'Crie apresentações', icon: Presentation, color: 'bg-slate-100 text-slate-800' },
+  { name: 'Folha de cálculo', description: 'Organize dados e cálculos', icon: Table2, color: 'bg-slate-100 text-slate-800' },
+  { name: 'PDF', description: 'Leia e organize PDFs', icon: File, color: 'bg-slate-100 text-slate-800' },
+]
+
+const initialFiles = [
+  { title: 'Bem-vindo ao MEDBI Docz', type: 'Documento', edited: 'Agora mesmo' },
+  { title: 'Apresentação sem título', type: 'Apresentação', edited: 'Ainda não editado' },
+  { title: 'Folha de cálculo sem título', type: 'Folha de cálculo', edited: 'Ainda não editado' },
+] as const
+
+export default function App() {
+  const [dark, setDark] = useState(false)
+  const [mobileMenu, setMobileMenu] = useState(false)
+  const [search, setSearch] = useState('')
+  const [files, setFiles] = useState([...initialFiles])
+  const [notice, setNotice] = useState('')
+
+  function createFile(type: DocType) {
+    const title = type === 'Documento' ? 'Documento sem título' :
+      type === 'Apresentação' ? 'Apresentação sem título' :
+      type === 'Folha de cálculo' ? 'Folha de cálculo sem título' : 'PDF'
+    setFiles((current) => [{ title, type, edited: 'Agora mesmo' }, ...current])
+    setNotice(`${type} criado na demonstração. O editor será ligado na próxima etapa.`)
+    window.setTimeout(() => setNotice(''), 4500)
+  }
+
+  const filteredFiles = files.filter((file) => file.title.toLowerCase().includes(search.toLowerCase()))
+
+  return (
+    <div className={dark ? 'app dark' : 'app'}>
+      <aside className={`sidebar ${mobileMenu ? 'sidebar-open' : ''}`}>
+        <div className="brand">
+          <div className="brand-mark">M</div>
+          <div><strong>MEDBI <span>Docz</span></strong><small>ESPAÇO DE TRABALHO</small></div>
+        </div>
+        <button className="side-active"><LayoutGrid size={18} /> Início</button>
+        <button className="side-link"><Clock3 size={18} /> Recentes</button>
+        <button className="side-link"><Folder size={18} /> Os meus ficheiros</button>
+        <div className="side-divider" />
+        <div className="side-label">ÁREA DE TRABALHO</div>
+        <div className="storage-card">
+          <div className="storage-icon"><Cloud size={18} /></div>
+          <div><b>Armazenamento</b><small>Ligação a configurar</small></div>
+        </div>
+        <div className="sidebar-bottom">
+          <button className="side-link"><Settings size={18} /> Definições</button>
+          <div className="profile"><div className="avatar">M</div><div><b>MEDBI Workspace</b><small>Conta de demonstração</small></div><MoreHorizontal size={18} /></div>
+        </div>
+      </aside>
+
+      <main className="main">
+        <header className="topbar">
+          <button className="icon-button mobile-toggle" onClick={() => setMobileMenu(!mobileMenu)} aria-label="Abrir menu"><Menu size={20} /></button>
+          <div className="breadcrumb">Espaço de trabalho <span>/</span> <b>Início</b></div>
+          <div className="top-actions">
+            <div className="search-box"><Search size={17} /><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Pesquisar ficheiros..." /></div>
+            <button className="icon-button" onClick={() => setDark(!dark)} aria-label="Alternar tema">{dark ? <Sun size={18} /> : <Moon size={18} />}</button>
+            <div className="top-avatar">M</div>
+          </div>
+        </header>
+
+        <div className="content">
+          <section className="welcome">
+            <div>
+              <div className="eyebrow"><Sparkles size={14} /> PRODUTIVIDADE, COM IDENTIDADE</div>
+              <h1>O seu trabalho.<br /><span>Um só espaço.</span></h1>
+              <p>Crie documentos, apresentações e folhas de cálculo num espaço simples e organizado.</p>
+            </div>
+            <div className="welcome-art" aria-hidden="true">
+              <div className="art-sheet"><div /><div /><div /><div /></div>
+              <div className="art-sheet art-sheet-back"><div /><div /><div /></div>
+              <div className="art-dot" />
+            </div>
+          </section>
+
+          <section className="section">
+            <div className="section-heading"><div><h2>Criar novo</h2><p>Comece com um ficheiro em branco.</p></div></div>
+            <div className="create-grid">
+              {types.map(({ name, description, icon: Icon, color }) => (
+                <button className="create-card" key={name} onClick={() => createFile(name)}>
+                  <div className={`file-icon ${color}`}><Icon size={21} /></div>
+                  <div className="create-copy"><b>{name}</b><small>{description}</small></div>
+                  <Plus className="create-plus" size={18} />
+                </button>
+              ))}
+            </div>
+          </section>
+
+          <section className="section recent-section">
+            <div className="section-heading recent-heading"><div><h2>Recentes</h2><p>Continue de onde ficou.</p></div><button className="text-button">Ver todos <ArrowUpRight size={15} /></button></div>
+            <div className="file-list">
+              {filteredFiles.length ? filteredFiles.map((file, index) => {
+                const Icon = types.find((t) => t.name === file.type)?.icon ?? FileText
+                return <div className="file-row" key={`${file.title}-${index}`}>
+                  <div className="file-row-icon"><Icon size={19} /></div>
+                  <div className="file-info"><b>{file.title}</b><small>{file.type} · {file.edited}</small></div>
+                  <button className="icon-button" aria-label="Mais opções"><MoreHorizontal size={19} /></button>
+                </div>
+              }) : <div className="empty-state">Não foram encontrados ficheiros.</div>}
+            </div>
+          </section>
+          {notice && <div className="notice">{notice}</div>}
+          <footer>MEDBI Docz <span>·</span> A sua produtividade, num só lugar.</footer>
+        </div>
+      </main>
+    </div>
+  )
+}
