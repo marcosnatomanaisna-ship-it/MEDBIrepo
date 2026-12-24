@@ -24,6 +24,69 @@ const FONTS = [['Arimo', 'Arial', 'Arial'], ['Carlito', 'Calibri', 'Calibri'], [
 
 const getDocumentKey = (id: string) => `medbi-docz-document-${id}`
 
+// Aplica tipo ou tamanho de letra. Sem texto selecionado, aplica ao parágrafo onde está o cursor.
+function applyFont(editor: HTMLElement, prop: 'fontFamily' | 'fontSize', value: string) {
+  let selection = window.getSelection()!
+  if (!selection.rangeCount || !editor.contains(selection.anchorNode)) return
+
+  if (selection.isCollapsed) {
+    const find = () => {
+      const node = selection.anchorNode!
+      const el = node instanceof HTMLElement ? node : node.parentElement!
+      const block = el.closest<HTMLElement>('p,div,h1,h2,h3,li,td')
+      return block && block !== editor && editor.contains(block) ? block : null
+    }
+    let block = find()
+    if (!block) {
+      document.execCommand('formatBlock', false, 'p')
+      selection = window.getSelection()!
+      block = find()
+    }
+    if (!block) {
+      block = document.createElement('p')
+      block.innerHTML = '<br>'
+      editor.appendChild(block)
+      selection.collapse(block, 0)
+    }
+    block.style[prop] = value
+    block.querySelectorAll<HTMLElement>('*').forEach((el) => {
+      el.style[prop] = ''
+      el.removeAttribute(prop === 'fontSize' ? 'size' : 'face')
+    })
+    return
+  }
+
+  // Marca a seleção com um tamanho provisório e troca a marca pelo estilo pretendido.
+  document.execCommand('styleWithCSS', false, 'false')
+  const bySize = prop === 'fontSize'
+  document.execCommand(bySize ? 'fontSize' : 'fontName', false, bySize ? '7' : 'medbi-mark')
+  const spans = Array.from(editor.querySelectorAll(bySize ? 'font[size="7"]' : 'font[face="medbi-mark"]')).map((font) => {
+    const span = document.createElement('span')
+    const face = font.getAttribute('face')
+    const color = font.getAttribute('color')
+    span.style.cssText = (font as HTMLElement).style.cssText
+    const size = font.getAttribute('size')
+    if (face && bySize) span.style.fontFamily = face
+    if (size && !bySize) span.style.fontSize = ['8pt', '10pt', '12pt', '14pt', '18pt', '24pt', '36pt'][Number(size) - 1]
+    if (color) span.style.color = color
+    span.append(...Array.from(font.childNodes))
+    span.querySelectorAll<HTMLElement>('*').forEach((el) => {
+      el.style[prop] = ''
+      el.removeAttribute(prop === 'fontSize' ? 'size' : 'face')
+    })
+    span.style[prop] = value
+    font.replaceWith(span)
+    return span
+  })
+  if (spans.length) {
+    const range = document.createRange()
+    range.setStartBefore(spans[0])
+    range.setEndAfter(spans[spans.length - 1])
+    selection.removeAllRanges()
+    selection.addRange(range)
+  }
+}
+
 export default function Writer({ dark, documentId, onBack, onSaved }: Props) {
   const editorRef = useRef<HTMLDivElement>(null)
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -35,6 +98,7 @@ export default function Writer({ dark, documentId, onBack, onSaved }: Props) {
   const [setup, setSetup] = useState<PageSetup>(emptySetup)
   const setupRef = useRef(setup)
   const [zoom, setZoom] = useState(1)
+  const [font, setFont] = useState({ family: 'Carlito', size: '12' })
   const dirty = useRef(false)
   const range = useRef<Range | null>(null)
   const flushRef = useRef(() => {})
@@ -145,7 +209,9 @@ export default function Writer({ dark, documentId, onBack, onSaved }: Props) {
       selection.removeAllRanges()
       selection.addRange(range.current)
     }
-    document.execCommand(name, false, value)
+    if (name === 'fontName') applyFont(editorRef.current!, 'fontFamily', value!)
+    else if (name === 'fontSize') applyFont(editorRef.current!, 'fontSize', `${value}pt`)
+    else document.execCommand(name, false, value)
     const now = window.getSelection()
     if (now?.rangeCount) range.current = now.getRangeAt(0).cloneRange()
     refreshActive()
@@ -153,6 +219,15 @@ export default function Writer({ dark, documentId, onBack, onSaved }: Props) {
   }
 
   function refreshActive() {
+    const node = window.getSelection()?.anchorNode
+    const el = node instanceof Element ? node : node?.parentElement
+    if (el) {
+      const style = getComputedStyle(el)
+      setFont({
+        family: style.fontFamily.split(',')[0].replace(/["']/g, '').trim(),
+        size: String(Math.round(parseFloat(style.fontSize) * 0.75)),
+      })
+    }
     setActive(['bold', 'italic', 'underline', 'strikeThrough', 'justifyLeft', 'justifyCenter', 'justifyRight', 'justifyFull', 'insertUnorderedList', 'insertOrderedList']
       .filter((name) => document.queryCommandState(name)))
   }
@@ -266,13 +341,13 @@ export default function Writer({ dark, documentId, onBack, onSaved }: Props) {
             <label title="Realce">Realce<input type="color" defaultValue="#ffff00" onChange={(e) => command('hiliteColor', e.target.value)} /></label>
           </div>
           <div className="ribbon-row">
-            <select aria-label="Tipo de letra" value="" onChange={(e) => command('fontName', e.target.value)}>
+            <select aria-label="Tipo de letra" value={FONTS.some(([f]) => f === font.family) ? font.family : ''} onChange={(e) => command('fontName', e.target.value)}>
               <option value="" disabled>Tipo de letra</option>
               {FONTS.map(([font, label]) => <option key={font} value={font}>{label}</option>)}
             </select>
-            <select aria-label="Tamanho da letra" value="" onChange={(e) => command('fontSize', e.target.value)}>
+            <select aria-label="Tamanho da letra" value={font.size} onChange={(e) => command('fontSize', e.target.value)}>
               <option value="" disabled>Tamanho</option>
-              {['8', '10', '12', '14', '18', '24', '36'].map((size, n) => <option key={size} value={n + 1}>{size}</option>)}
+              {['8', '9', '10', '11', '12', '14', '16', '18', '20', '24', '28', '36', '48', '72'].map((size) => <option key={size} value={size}>{size}</option>)}
             </select>
             <select aria-label="Estilo do texto" value="" onChange={(e) => command('formatBlock', e.target.value)}>
               <option value="" disabled>Estilo</option>

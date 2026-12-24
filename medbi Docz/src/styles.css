@@ -1246,3 +1246,13 @@ footer span {
   .sheet-size, .sheet { width: auto !important; height: auto !important; transform: none !important; }
   .sheet .writer-editor { position: static; width: auto; }
 }
+
+/* Ecrã do editor: barras fixas, só a área das folhas desliza */
+.writer-app { height: 100vh; height: 100dvh; min-height: 0; overflow: hidden; }
+.writer-workspace { background: #d9dce1; padding: 14px 10px 40px; }
+.dark .writer-workspace { background: #0b0c0d; }
+.sheet-page { border: 1px solid #aeb3bb; box-shadow: 0 4px 16px #0003; }
+.sheet-page i { border-color: #8d929a; }
+.sheet .writer-editor { font: 12pt/1.5 Carlito, Calibri, sans-serif; }
+.sheet .writer-editor p { margin: 0 0 8px; }
+@media print { .writer-app { height: auto; overflow: visible; } }
