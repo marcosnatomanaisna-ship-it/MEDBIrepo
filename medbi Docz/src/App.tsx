@@ -17,6 +17,12 @@ const types: { name: DocType; description: string; icon: typeof FileText; color:
 
 type DocFile = { id: string; title: string; type: DocType; edited: string }
 
+function createUniqueId(type: DocType) {
+  const randomPart = typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+    ? crypto.randomUUID()
+    : `${Date.now()}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`
+  return `${type === 'Documento' ? 'doc' : 'file'}-${randomPart}`
+}
 
 export default function App() {
   const [dark, setDark] = useState(false)
@@ -27,21 +33,25 @@ export default function App() {
       const current = localStorage.getItem('medbi-docz-files-v2')
       const previous = localStorage.getItem('medbi-docz-files-v1')
       const source = current || previous || '[]'
-      const parsed = JSON.parse(source) as Array<{id?: string; title: string; type: DocType; edited: string}>
-      const migrated = parsed.map((f, i) => ({
-        ...f,
-        id: f.id || `legacy-${i}-${Date.now()}`
+      const parsed = JSON.parse(source) as Array<{ id?: string; title: string; type: DocType; edited: string }>
+      const migrated = parsed.map((file, index) => ({
+        ...file,
+        id: file.id || `legacy-${index}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
       }))
 
-      // Preserve the old single-document content in the first legacy document only.
+      // Importa o conteúdo antigo apenas uma vez, para o documento legado mais antigo.
       const migrationFlag = 'medbi-docz-legacy-content-migrated-v1'
       if (!localStorage.getItem(migrationFlag)) {
         const oldContent = localStorage.getItem('medbi-writer-content')
         const oldTitle = localStorage.getItem('medbi-writer-title')
-        const documentFiles = migrated.filter((f) => f.type === 'Documento')
+        const documentFiles = migrated.filter((file) => file.type === 'Documento')
         const oldestDocument = documentFiles[documentFiles.length - 1]
-        if (oldestDocument && oldContent !== null &&
-            !localStorage.getItem(`medbi-docz-document-${oldestDocument.id}`)) {
+
+        if (
+          oldestDocument &&
+          oldContent !== null &&
+          !localStorage.getItem(`medbi-docz-document-${oldestDocument.id}`)
+        ) {
           localStorage.setItem(
             `medbi-docz-document-${oldestDocument.id}`,
             JSON.stringify({
@@ -64,21 +74,19 @@ export default function App() {
   const [writerDocId, setWriterDocId] = useState<string | null>(null)
   const [activeView, setActiveView] = useState<'inicio' | 'recentes' | 'ficheiros'>('inicio')
 
-  function updateFiles(nextFiles: DocFile[]) {
-    setFiles(nextFiles)
-    try {
-      localStorage.setItem('medbi-docz-files-v2', JSON.stringify(nextFiles))
-      localStorage.setItem('medbi-docz-files-v1', JSON.stringify(nextFiles))
-    } catch { /* armazenamento indisponível */ }
-  }
-
   function handleWriterSaved(id: string, title: string) {
-    setFiles(current => {
-      const next = current.map(file => file.id === id ? { ...file, title: title.trim() || 'Documento sem título', edited: 'Agora mesmo' } : file)
+    setFiles((current) => {
+      const next = current.map((file) =>
+        file.id === id
+          ? { ...file, title: title.trim() || 'Documento sem título', edited: 'Agora mesmo' }
+          : file
+      )
       try {
         localStorage.setItem('medbi-docz-files-v2', JSON.stringify(next))
         localStorage.setItem('medbi-docz-files-v1', JSON.stringify(next))
-      } catch { /* armazenamento indisponível */ }
+      } catch {
+        // O documento continua editável mesmo se o armazenamento estiver indisponível.
+      }
       return next
     })
   }
@@ -89,22 +97,63 @@ export default function App() {
   }
 
   function createFile(type: DocType) {
-    const title = type === 'Documento' ? 'Documento sem título' :
+    const title =
+      type === 'Documento' ? 'Documento sem título' :
       type === 'Apresentação' ? 'Apresentação sem título' :
       type === 'Folha de cálculo' ? 'Folha de cálculo sem título' : 'PDF'
-    const id = `${type === 'Documento' ? 'doc' : 'file'}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
-    updateFiles([{ id, title, type, edited: 'Agora mesmo' }, ...files])
+
+    const id = createUniqueId(type)
+    const newFile: DocFile = { id, title, type, edited: 'Agora mesmo' }
+
+    if (type === 'Documento') {
+      // Cria primeiro um registo vazio e exclusivo para este documento.
+      try {
+        localStorage.setItem(
+          `medbi-docz-document-${id}`,
+          JSON.stringify({ title: 'Documento sem título', content: '' })
+        )
+      } catch {
+        setNotice('Não foi possível criar o documento no armazenamento deste dispositivo.')
+        window.setTimeout(() => setNotice(''), 4500)
+        return
+      }
+    }
+
+    setFiles((current) => {
+      const next = [newFile, ...current]
+      try {
+        localStorage.setItem('medbi-docz-files-v2', JSON.stringify(next))
+        localStorage.setItem('medbi-docz-files-v1', JSON.stringify(next))
+      } catch {
+        // Mantém a sessão atual; o aviso é apresentado abaixo se necessário.
+      }
+      return next
+    })
+
     if (type === 'Documento') {
       setWriterDocId(id)
       return
     }
+
     setNotice(`${type}: o módulo será desenvolvido numa próxima etapa.`)
     window.setTimeout(() => setNotice(''), 4500)
   }
 
-  const filteredFiles = files.filter((file) => file.title.toLowerCase().includes(search.toLowerCase()))
+  const filteredFiles = files.filter((file) =>
+    file.title.toLowerCase().includes(search.toLowerCase())
+  )
 
-  if (writerDocId) return <Writer key={writerDocId} dark={dark} documentId={writerDocId} onBack={() => setWriterDocId(null)} onSaved={handleWriterSaved} />
+  if (writerDocId) {
+    return (
+      <Writer
+        key={writerDocId}
+        dark={dark}
+        documentId={writerDocId}
+        onBack={() => setWriterDocId(null)}
+        onSaved={handleWriterSaved}
+      />
+    )
+  }
 
   return (
     <div className={dark ? 'app dark' : 'app'}>
@@ -131,72 +180,100 @@ export default function App() {
       <main className="main">
         <header className="topbar">
           <button className="icon-button mobile-toggle" onClick={() => setMobileMenu(!mobileMenu)} aria-label="Abrir menu"><Menu size={20} /></button>
-          <div className="breadcrumb">Espaço de trabalho <span>/</span> <b>Início</b></div>
+          <div className="breadcrumb">Espaço de trabalho <span>/</span> <b>{activeView === 'inicio' ? 'Início' : activeView === 'recentes' ? 'Recentes' : 'Os meus ficheiros'}</b></div>
           <div className="top-actions">
-            <div className="search-box"><Search size={17} /><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Pesquisar ficheiros..." /></div>
+            <div className="search-box"><Search size={17} /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Pesquisar ficheiros..." /></div>
             <button className="icon-button" onClick={() => setDark(!dark)} aria-label="Alternar tema">{dark ? <Sun size={18} /> : <Moon size={18} />}</button>
             <div className="top-avatar">M</div>
           </div>
         </header>
 
         <div className="content">
-          {activeView !== 'inicio' && <section className="section">
-            <div className="section-heading"><div><h2>{activeView === 'recentes' ? 'Recentes' : 'Os meus ficheiros'}</h2><p>{activeView === 'recentes' ? 'Documentos utilizados recentemente.' : 'Todos os ficheiros guardados neste dispositivo.'}</p></div></div>
-            <div className="file-list">
-              {filteredFiles.length ? filteredFiles.map((file, index) => {
-                const Icon = types.find((t) => t.name === file.type)?.icon ?? FileText
-                return <button className="file-row" key={file.id} onClick={() => {
-                  if (file.type === 'Documento') setWriterDocId(file.id)
-                  else { setNotice(`${file.type}: este módulo ainda está em desenvolvimento.`); window.setTimeout(() => setNotice(''), 4500) }
-                  setMobileMenu(false)
-                }}>
-                  <div className="file-row-icon"><Icon size={19} /></div>
-                  <div className="file-info"><b>{file.title}</b><small>{file.type} · {file.edited}</small></div>
-                </button>
-              }) : <div className="empty-state">Ainda não existem ficheiros guardados.</div>}
-            </div>
-          </section>}
-          {activeView === 'inicio' && <section className="welcome">
-            <div>
-              <div className="eyebrow"><Sparkles size={14} /> PRODUTIVIDADE, COM IDENTIDADE</div>
-              <h1>O seu trabalho.<br /><span>Um só espaço.</span></h1>
-              <p>Crie documentos, apresentações e folhas de cálculo num espaço simples e organizado.</p>
-            </div>
-            <div className="welcome-art" aria-hidden="true">
-              <div className="art-sheet"><div /><div /><div /><div /></div>
-              <div className="art-sheet art-sheet-back"><div /><div /><div /></div>
-              <div className="art-dot" />
-            </div>
-          </section>}
+          {activeView !== 'inicio' && (
+            <section className="section">
+              <div className="section-heading">
+                <div>
+                  <h2>{activeView === 'recentes' ? 'Recentes' : 'Os meus ficheiros'}</h2>
+                  <p>{activeView === 'recentes' ? 'Documentos utilizados recentemente.' : 'Todos os ficheiros guardados neste dispositivo.'}</p>
+                </div>
+              </div>
+              <div className="file-list">
+                {filteredFiles.length ? filteredFiles.map((file) => {
+                  const Icon = types.find((type) => type.name === file.type)?.icon ?? FileText
+                  return (
+                    <button className="file-row" key={file.id} onClick={() => {
+                      if (file.type === 'Documento') setWriterDocId(file.id)
+                      else {
+                        setNotice(`${file.type}: este módulo ainda está em desenvolvimento.`)
+                        window.setTimeout(() => setNotice(''), 4500)
+                      }
+                      setMobileMenu(false)
+                    }}>
+                      <div className="file-row-icon"><Icon size={19} /></div>
+                      <div className="file-info"><b>{file.title}</b><small>{file.type} · {file.edited}</small></div>
+                    </button>
+                  )
+                }) : <div className="empty-state">Ainda não existem ficheiros guardados.</div>}
+              </div>
+            </section>
+          )}
 
-          {activeView === 'inicio' && <section className="section">
-            <div className="section-heading"><div><h2>Criar novo</h2><p>Comece com um ficheiro em branco.</p></div></div>
-            <div className="create-grid">
-              {types.map(({ name, description, icon: Icon, color }) => (
-                <button className="create-card" key={name} onClick={() => createFile(name)}>
-                  <div className={`file-icon ${color}`}><Icon size={21} /></div>
-                  <div className="create-copy"><b>{name}</b><small>{description}</small></div>
-                  <Plus className="create-plus" size={18} />
-                </button>
-              ))}
-            </div>
-          </section>}
+          {activeView === 'inicio' && (
+            <section className="welcome">
+              <div>
+                <div className="eyebrow"><Sparkles size={14} /> PRODUTIVIDADE, COM IDENTIDADE</div>
+                <h1>O seu trabalho.<br /><span>Um só espaço.</span></h1>
+                <p>Crie documentos, apresentações e folhas de cálculo num espaço simples e organizado.</p>
+              </div>
+              <div className="welcome-art" aria-hidden="true">
+                <div className="art-sheet"><div /><div /><div /><div /></div>
+                <div className="art-sheet art-sheet-back"><div /><div /><div /></div>
+                <div className="art-dot" />
+              </div>
+            </section>
+          )}
 
-          {activeView === 'inicio' && <section className="section recent-section">
-            <div className="section-heading recent-heading"><div><h2>Recentes</h2><p>Continue de onde ficou.</p></div><button className="text-button" onClick={() => navigate("recentes")}>Ver todos <ArrowUpRight size={15} /></button></div>
-            <div className="file-list">
-              {filteredFiles.length ? filteredFiles.map((file, index) => {
-                const Icon = types.find((t) => t.name === file.type)?.icon ?? FileText
-                return <button className="file-row" key={file.id} onClick={() => {
-                  if (file.type === 'Documento') setWriterDocId(file.id)
-                  else { setNotice(`${file.type}: este módulo ainda está em desenvolvimento.`); window.setTimeout(() => setNotice(''), 4500) }
-                }}>
-                  <div className="file-row-icon"><Icon size={19} /></div>
-                  <div className="file-info"><b>{file.title}</b><small>{file.type} · {file.edited}</small></div>
-                </button>
-              }) : <div className="empty-state">Não foram encontrados ficheiros.</div>}
-            </div>
-          </section>}
+          {activeView === 'inicio' && (
+            <section className="section">
+              <div className="section-heading"><div><h2>Criar novo</h2><p>Comece com um ficheiro em branco.</p></div></div>
+              <div className="create-grid">
+                {types.map(({ name, description, icon: Icon, color }) => (
+                  <button className="create-card" key={name} onClick={() => createFile(name)}>
+                    <div className={`file-icon ${color}`}><Icon size={21} /></div>
+                    <div className="create-copy"><b>{name}</b><small>{description}</small></div>
+                    <Plus className="create-plus" size={18} />
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {activeView === 'inicio' && (
+            <section className="section recent-section">
+              <div className="section-heading recent-heading">
+                <div><h2>Recentes</h2><p>Continue de onde ficou.</p></div>
+                <button className="text-button" onClick={() => navigate('recentes')}>Ver todos <ArrowUpRight size={15} /></button>
+              </div>
+              <div className="file-list">
+                {filteredFiles.length ? filteredFiles.map((file) => {
+                  const Icon = types.find((type) => type.name === file.type)?.icon ?? FileText
+                  return (
+                    <button className="file-row" key={file.id} onClick={() => {
+                      if (file.type === 'Documento') setWriterDocId(file.id)
+                      else {
+                        setNotice(`${file.type}: este módulo ainda está em desenvolvimento.`)
+                        window.setTimeout(() => setNotice(''), 4500)
+                      }
+                    }}>
+                      <div className="file-row-icon"><Icon size={19} /></div>
+                      <div className="file-info"><b>{file.title}</b><small>{file.type} · {file.edited}</small></div>
+                    </button>
+                  )
+                }) : <div className="empty-state">Não foram encontrados ficheiros.</div>}
+              </div>
+            </section>
+          )}
+
           {notice && <div className="notice">{notice}</div>}
           <footer>MEDBI Docz <span>·</span> A sua produtividade, num só lugar.</footer>
         </div>

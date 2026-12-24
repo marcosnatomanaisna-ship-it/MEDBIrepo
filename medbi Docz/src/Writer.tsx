@@ -25,7 +25,7 @@ export default function Writer({ dark, documentId, onBack, onSaved }: Props) {
   const [title, setTitle] = useState('Documento sem título')
   const [saved, setSaved] = useState(true)
 
-  // Ao mudar de documento, carregar apenas os dados do respetivo ID.
+  // Cada instância carrega exclusivamente o conteúdo associado ao seu documentId.
   useEffect(() => {
     if (saveTimer.current) {
       clearTimeout(saveTimer.current)
@@ -40,10 +40,7 @@ export default function Writer({ dark, documentId, onBack, onSaved }: Props) {
       stored = null
     }
 
-    const loadedTitle = stored?.title || 'Documento sem título'
-    setTitle(loadedTitle)
-
-    // Sem dados guardados = página realmente vazia.
+    setTitle(stored?.title || 'Documento sem título')
     if (editorRef.current) {
       editorRef.current.innerHTML = stored?.content || ''
     }
@@ -69,7 +66,10 @@ export default function Writer({ dark, documentId, onBack, onSaved }: Props) {
   function scheduleSave(titleToSave = title) {
     setSaved(false)
     if (saveTimer.current) clearTimeout(saveTimer.current)
-    saveTimer.current = setTimeout(() => saveDocument(titleToSave), 650)
+    saveTimer.current = setTimeout(() => {
+      saveDocument(titleToSave)
+      saveTimer.current = null
+    }, 650)
   }
 
   useEffect(() => {
@@ -85,7 +85,10 @@ export default function Writer({ dark, documentId, onBack, onSaved }: Props) {
   }
 
   function handleBack() {
-    if (saveTimer.current) clearTimeout(saveTimer.current)
+    if (saveTimer.current) {
+      clearTimeout(saveTimer.current)
+      saveTimer.current = null
+    }
     saveDocument()
     onBack()
   }
@@ -99,7 +102,9 @@ export default function Writer({ dark, documentId, onBack, onSaved }: Props) {
     const link = document.createElement('a')
     link.href = url
     link.download = `${safeTitle}.doc`
+    document.body.appendChild(link)
     link.click()
+    link.remove()
     URL.revokeObjectURL(url)
   }
 
@@ -116,7 +121,10 @@ export default function Writer({ dark, documentId, onBack, onSaved }: Props) {
         <div className="writer-actions">
           <span className="save-state">{saved ? 'Guardado neste dispositivo' : 'A guardar…'}</span>
           <button className="writer-action" onClick={() => {
-            if (saveTimer.current) clearTimeout(saveTimer.current)
+            if (saveTimer.current) {
+              clearTimeout(saveTimer.current)
+              saveTimer.current = null
+            }
             saveDocument()
           }}>
             <Save size={16} /> Guardar
