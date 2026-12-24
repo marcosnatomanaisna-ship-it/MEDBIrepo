@@ -1,7 +1,7 @@
 // Impressão com cabeçalho, rodapé e números de página.
 import type { PageSetup, Zone } from './Page'
 
-const H = 1123, STEP = H + 24, M = 96
+const H = 1123, STEP = H + 24
 
 // Recria cada folha como aparece no ecrã. Só é visível na impressão.
 export function buildPrint(editor: HTMLElement, setup: PageSetup) {
