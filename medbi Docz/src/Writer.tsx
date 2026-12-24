@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   ArrowLeft, Bold, Italic, Underline, List, ListOrdered, AlignLeft,
   AlignCenter, AlignRight, Undo2, Redo2, Download, Save, Printer,
@@ -17,6 +17,9 @@ type StoredDocument = {
   content: string
 }
 
+// Fontes livres com as mesmas medidas das do Word (o Android não traz Arial, Calibri, etc.).
+const FONTS = [['Arimo', 'Arial', 'Arial'], ['Carlito', 'Calibri', 'Calibri'], ['Tinos', 'Times New Roman', 'Times New Roman'], ['Gelasio', 'Georgia', 'Georgia'], ['Cousine', 'Courier New', 'Courier New']]
+
 const getDocumentKey = (id: string) => `medbi-docz-document-${id}`
 
 export default function Writer({ dark, documentId, onBack, onSaved }: Props) {
@@ -30,6 +33,8 @@ export default function Writer({ dark, documentId, onBack, onSaved }: Props) {
   const dirty = useRef(false)
   const range = useRef<Range | null>(null)
   const flushRef = useRef(() => {})
+  const [tab, setTab] = useState('Formatar')
+  const [active, setActive] = useState<string[]>([])
 
   // Cada instância carrega exclusivamente o conteúdo associado ao seu documentId.
   useEffect(() => {
@@ -102,6 +107,7 @@ export default function Writer({ dark, documentId, onBack, onSaved }: Props) {
       const selection = window.getSelection()
       if (selection?.rangeCount && editorRef.current?.contains(selection.anchorNode)) {
         range.current = selection.getRangeAt(0).cloneRange()
+        refreshActive()
       }
     }
     window.addEventListener('pagehide', flush)
@@ -121,8 +127,20 @@ export default function Writer({ dark, documentId, onBack, onSaved }: Props) {
       selection.addRange(range.current)
     }
     document.execCommand(name, false, value)
+    const now = window.getSelection()
+    if (now?.rangeCount) range.current = now.getRangeAt(0).cloneRange()
+    refreshActive()
     scheduleSave()
   }
+
+  function refreshActive() {
+    setActive(['bold', 'italic', 'underline', 'strikeThrough', 'justifyLeft', 'justifyCenter', 'justifyRight', 'justifyFull', 'insertUnorderedList', 'insertOrderedList']
+      .filter((name) => document.queryCommandState(name)))
+  }
+
+  const tool = (name: string, label: string, icon: ReactNode) => (
+    <button title={label} aria-label={label} aria-pressed={active.includes(name)} onClick={() => command(name)}>{icon}</button>
+  )
 
   function insertLink() {
     const url = window.prompt('Endereço da hiperligação', 'https://')?.trim()
@@ -164,7 +182,7 @@ export default function Writer({ dark, documentId, onBack, onSaved }: Props) {
   }
 
   function exportDocument() {
-    const body = editorRef.current?.innerHTML || ''
+    const body = FONTS.reduce((html, [font, , word]) => html.split(`face="${font}"`).join(`face="${word}"`), editorRef.current?.innerHTML || '')
     const safeTitle = title.replace(/[\\/:*?"<>|]/g, '-').trim() || 'documento'
     const html = `<!doctype html><html><head><meta charset="utf-8"><title>${safeTitle}</title></head><body>${body}</body></html>`
     const blob = new Blob([html], { type: 'application/msword' })
@@ -213,42 +231,52 @@ export default function Writer({ dark, documentId, onBack, onSaved }: Props) {
         />
       </div>
 
-      <div className="writer-toolbar" onMouseDown={(event) => { if ((event.target as HTMLElement).closest('button')) event.preventDefault() }}>
-        <button title="Desfazer" onClick={() => command('undo')}><Undo2 size={17} /></button>
-        <button title="Refazer" onClick={() => command('redo')}><Redo2 size={17} /></button>
-        <span className="tool-separator" />
-        <select aria-label="Estilo do texto" defaultValue="p" onChange={(event) => command('formatBlock', event.target.value)}>
-          <option value="p">Texto normal</option>
-          <option value="h1">Título 1</option>
-          <option value="h2">Título 2</option>
-          <option value="h3">Título 3</option>
-        </select>
-        <span className="tool-separator" />
-        <select aria-label="Tipo de letra" defaultValue="Arial" onChange={(event) => command('fontName', event.target.value)}>
-          {['Arial', 'Calibri', 'Georgia', 'Times New Roman', 'Verdana', 'Courier New'].map((font) => <option key={font}>{font}</option>)}
-        </select>
-        <select aria-label="Tamanho da letra" defaultValue="3" onChange={(event) => command('fontSize', event.target.value)}>
-          {[['1', '8'], ['2', '10'], ['3', '12'], ['4', '14'], ['5', '18'], ['6', '24'], ['7', '36']].map(([value, size]) => <option key={value} value={value}>{size}</option>)}
-        </select>
-        <button title="Negrito" onClick={() => command('bold')}><Bold size={17} /></button>
-        <button title="Itálico" onClick={() => command('italic')}><Italic size={17} /></button>
-        <button title="Sublinhado" onClick={() => command('underline')}><Underline size={17} /></button>
-        <label className="tool-color" title="Cor da letra">A<input type="color" defaultValue="#c00000" onChange={(event) => command('foreColor', event.target.value)} /></label>
-        <label className="tool-color" title="Realce">Realce<input type="color" defaultValue="#ffff00" onChange={(event) => command('hiliteColor', event.target.value)} /></label>
-        <span className="tool-separator" />
-        <button title="Lista" onClick={() => command('insertUnorderedList')}><List size={17} /></button>
-        <button title="Lista numerada" onClick={() => command('insertOrderedList')}><ListOrdered size={17} /></button>
-        <span className="tool-separator" />
-        <button title="Alinhar à esquerda" onClick={() => command('justifyLeft')}><AlignLeft size={17} /></button>
-        <button title="Centralizar" onClick={() => command('justifyCenter')}><AlignCenter size={17} /></button>
-        <button title="Alinhar à direita" onClick={() => command('justifyRight')}><AlignRight size={17} /></button>
-        <button title="Justificar" onClick={() => command('justifyFull')}><AlignJustify size={17} /></button>
-        <span className="tool-separator" />
-        <button title="Hiperligação" onClick={insertLink}><Link2 size={17} /></button>
-        <button title="Tabela 3×3" onClick={insertTable}><Table2 size={17} /></button>
-        <label className="tool-color" title="Imagem"><ImagePlus size={17} /><input type="file" accept="image/*" hidden onChange={(event) => { insertImage(event.target.files?.[0]); event.target.value = '' }} /></label>
-        <span className="tool-separator" />
-        <button title="Imprimir" onClick={() => window.print()}><Printer size={17} /></button>
+      <div className="ribbon" onMouseDown={(e) => { if ((e.target as HTMLElement).closest('button')) e.preventDefault() }}>
+        <div className="ribbon-tabs">
+          {['Formatar', 'Parágrafo', 'Inserir'].map((name) => <button key={name} className={tab === name ? 'on' : ''} onClick={() => setTab(name)}>{name}</button>)}
+          <button title="Desfazer" onClick={() => command('undo')}><Undo2 size={18} /></button>
+          <button title="Refazer" onClick={() => command('redo')}><Redo2 size={18} /></button>
+        </div>
+        {tab === 'Formatar' && <>
+          <div className="ribbon-row">
+            {tool('bold', 'Negrito', <Bold size={19} />)}
+            {tool('italic', 'Itálico', <Italic size={19} />)}
+            {tool('underline', 'Sublinhado', <Underline size={19} />)}
+            {tool('strikeThrough', 'Rasurado', <s>S</s>)}
+            <label title="Cor da letra">Cor<input type="color" defaultValue="#c00000" onChange={(e) => command('foreColor', e.target.value)} /></label>
+            <label title="Realce">Realce<input type="color" defaultValue="#ffff00" onChange={(e) => command('hiliteColor', e.target.value)} /></label>
+          </div>
+          <div className="ribbon-row">
+            <select aria-label="Tipo de letra" value="" onChange={(e) => command('fontName', e.target.value)}>
+              <option value="" disabled>Tipo de letra</option>
+              {FONTS.map(([font, label]) => <option key={font} value={font}>{label}</option>)}
+            </select>
+            <select aria-label="Tamanho da letra" value="" onChange={(e) => command('fontSize', e.target.value)}>
+              <option value="" disabled>Tamanho</option>
+              {['8', '10', '12', '14', '18', '24', '36'].map((size, n) => <option key={size} value={n + 1}>{size}</option>)}
+            </select>
+            <select aria-label="Estilo do texto" value="" onChange={(e) => command('formatBlock', e.target.value)}>
+              <option value="" disabled>Estilo</option>
+              <option value="p">Normal</option><option value="h1">Título 1</option><option value="h2">Título 2</option><option value="h3">Título 3</option>
+            </select>
+          </div>
+        </>}
+        {tab === 'Parágrafo' && <div className="ribbon-row">
+          {tool('justifyLeft', 'Alinhar à esquerda', <AlignLeft size={19} />)}
+          {tool('justifyCenter', 'Centrar', <AlignCenter size={19} />)}
+          {tool('justifyRight', 'Alinhar à direita', <AlignRight size={19} />)}
+          {tool('justifyFull', 'Justificar', <AlignJustify size={19} />)}
+          {tool('insertUnorderedList', 'Lista', <List size={19} />)}
+          {tool('insertOrderedList', 'Lista numerada', <ListOrdered size={19} />)}
+          <button title="Diminuir avanço" onClick={() => command('outdent')}>⇤</button>
+          <button title="Aumentar avanço" onClick={() => command('indent')}>⇥</button>
+        </div>}
+        {tab === 'Inserir' && <div className="ribbon-row">
+          <label title="Imagem"><ImagePlus size={19} /> Imagem<input type="file" accept="image/*" hidden onChange={(e) => { insertImage(e.target.files?.[0]); e.target.value = '' }} /></label>
+          <button onClick={insertTable}><Table2 size={19} /> Tabela</button>
+          <button onClick={insertLink}><Link2 size={19} /> Ligação</button>
+          <button onClick={() => window.print()}><Printer size={19} /> Imprimir</button>
+        </div>}
       </div>
 
       <main className="writer-workspace">

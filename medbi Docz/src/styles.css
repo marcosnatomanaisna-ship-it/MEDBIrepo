@@ -1,3 +1,4 @@
+@import url('https://fonts.googleapis.com/css2?family=Arimo:ital,wght@0,400;0,700;1,400;1,700&family=Carlito:ital,wght@0,400;0,700;1,400;1,700&family=Tinos:ital,wght@0,400;0,700;1,400;1,700&family=Gelasio:ital,wght@0,400;0,700;1,400;1,700&family=Cousine:ital,wght@0,400;0,700;1,400;1,700&display=swap');
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -1207,3 +1208,16 @@ footer span {
 .tool-color input[type="color"] { width: 22px; height: 22px; border: 0; padding: 0; background: none; }
 .writer-editor table { border-collapse: collapse; width: 100%; }
 .writer-editor td { min-width: 40px; }
+
+.ribbon { position: sticky; top: 0; z-index: 5; background: var(--surface); border-bottom: 1px solid var(--line); padding: 0 8px 6px; }
+.ribbon-tabs, .ribbon-row { display: flex; gap: 4px; max-width: 816px; margin: 0 auto; }
+.ribbon-row { margin-top: 6px; }
+.ribbon button, .ribbon label, .ribbon select { flex: 1 1 0; min-width: 0; height: 40px; display: flex; align-items: center; justify-content: center; gap: 4px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--text); font-size: 12px; padding: 0 2px; cursor: pointer; }
+.ribbon select { padding: 0 6px; }
+.ribbon-tabs button { border: 0; border-radius: 0; border-bottom: 2px solid transparent; }
+.ribbon-tabs button.on { border-bottom-color: var(--text); font-weight: 700; }
+.ribbon-tabs button:nth-last-child(-n+2) { flex: 0 0 40px; }
+.ribbon button[aria-pressed="true"] { background: var(--text); color: var(--surface); }
+.ribbon input[type="color"] { width: 18px; height: 22px; border: 0; padding: 0; background: none; }
+@media print { .ribbon { display: none !important; } }
+.ribbon input[type="color"] { flex-shrink: 0; } .ribbon label { font-size: 11px; gap: 2px; }
