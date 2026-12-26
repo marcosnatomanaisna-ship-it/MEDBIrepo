@@ -1,10 +1,10 @@
 
 const crypto = require("node:crypto");
 
-// ============================================
-// MEDBI DOCZ AI — PROVEDORES DE INTELIGÊNCIA ARTIFICIAL
-// Apenas os cinco fornecedores configurados
-// ============================================
+// =====================================================
+// MEDBI DOCZ AI — PROVIDERS CONFIGURATION
+// Exclusivamente os 5 fornecedores configurados.
+// =====================================================
 
 const PROVIDERS = [
   {
@@ -42,225 +42,206 @@ const PROVIDERS = [
     url: process.env.CLOUDFLARE_ACCOUNT_ID
       ? `https://api.cloudflare.com/client/v4/accounts/${process.env.CLOUDFLARE_ACCOUNT_ID}/ai/v1/chat/completions`
       : "",
-    model: process.env.CLOUDFLARE_MODEL || "@cf/google/gemma-4-26b-a4b-it"
+    model: process.env.CLOUDFLARE_MODEL ||
+      "@cf/google/gemma-4-26b-a4b-it"
   }
 ];
 
-// ============================================
-// CONFIGURAÇÕES GERAIS
-// ============================================
+const TIMEOUT_MS = Math.min(
+  20000,
+  Math.max(5000, Number(process.env.MEDBI_PROVIDER_TIMEOUT_MS) || 12000)
+);
 
-const RETRYABLE_STATUS = new Set([
-  400, 401, 403, 404, 408, 409,
-  425, 429, 500, 502, 503, 504
-]);
+const MAX_CONTENT_LENGTH = 65000;
 
-const PROVIDER_TIMEOUT_MS = 7000;
-const MAX_INPUT_CHARS = 65000;
+const ALLOWED_FORMATS = ["docx", "pdf", "pptx", "xlsx"];
 
-// ============================================
-// RESPOSTAS JSON
-// ============================================
+// =====================================================
+// RESPONSE HELPERS
+// =====================================================
 
 function json(res, status, payload) {
   res.status(status);
-  res.setHeader(
-    "Content-Type",
-    "application/json; charset=utf-8"
-  );
+  res.setHeader("Content-Type", "application/json; charset=utf-8");
   res.setHeader("Cache-Control", "no-store");
-  res.end(JSON.stringify(payload));
-}
-
-// ============================================
-// VERIFICAÇÃO DOS FORNECEDORES
-// ============================================
-
-function configured(provider) {
-  return Boolean(
-    process.env[provider.key] &&
-    provider.url &&
-    (
-      provider.id !== "cloudflare" ||
-      process.env.CLOUDFLARE_ACCOUNT_ID
-    )
-  );
+  return res.end(JSON.stringify(payload));
 }
 
 function safeMessage(value) {
-  return String(
-    value || "Erro sem detalhe devolvido pelo fornecedor."
-  ).slice(0, 420);
+  return String(value || "Erro desconhecido do fornecedor.")
+    .replace(/[\r\n]+/g, " ")
+    .slice(0, 350);
 }
 
-// ============================================
-// VALIDAÇÃO DO CONTEÚDO GERADO
-// ============================================
+function isConfigured(provider) {
+  return Boolean(
+    process.env[provider.key] &&
+    provider.url &&
+    (provider.id !== "cloudflare" ||
+      process.env.CLOUDFLARE_ACCOUNT_ID)
+  );
+}
 
-function validateGeneratedContent(content, format) {
-  const raw = Array.isArray(content)
-    ? content.map(part => part?.text || "").join("\n")
-    : String(content || "");
+// =====================================================
+// JSON EXTRACTION AND VALIDATION
+// =====================================================
 
-  const cleaned = raw
+function extractContent(content) {
+  if (Array.isArray(content)) {
+    return content
+      .map(part => {
+        if (typeof part === "string") return part;
+        return part?.text || "";
+      })
+      .filter(Boolean)
+      .join("\n");
+  }
+
+  if (typeof content === "string") return content;
+
+  throw new Error("O fornecedor devolveu um formato de resposta inválido.");
+}
+
+function extractJSON(content) {
+  const raw = extractContent(content)
     .replace(/^\uFEFF/, "")
-    .replace(/```(?:json)?/gi, "")
     .trim();
 
-  let parsed;
+  const cleaned = raw
+    .replace(/^```(?:json)?\s*/i, "")
+    .replace(/\s*```$/, "")
+    .trim();
 
   try {
-    parsed = JSON.parse(cleaned);
-  } catch {
-    const start = cleaned.indexOf("{");
+    return JSON.parse(cleaned);
+  } catch (_) {
+    // Procura um objeto JSON dentro da resposta.
+  }
 
-    if (start < 0) {
-      throw new Error(
-        "O fornecedor não devolveu JSON válido."
-      );
+  const start = cleaned.indexOf("{");
+
+  if (start === -1) {
+    throw new Error("O fornecedor não devolveu JSON válido.");
+  }
+
+  let depth = 0;
+  let inString = false;
+  let escaped = false;
+
+  for (let i = start; i < cleaned.length; i++) {
+    const char = cleaned[i];
+
+    if (inString) {
+      if (escaped) {
+        escaped = false;
+      } else if (char === "\\") {
+        escaped = true;
+      } else if (char === '"') {
+        inString = false;
+      }
+      continue;
     }
 
-    let depth = 0;
-    let inString = false;
-    let escaped = false;
-    let found = false;
+    if (char === '"') {
+      inString = true;
+    } else if (char === "{") {
+      depth++;
+    } else if (char === "}") {
+      depth--;
 
-    for (let i = start; i < cleaned.length; i++) {
-      const ch = cleaned[i];
-
-      if (inString) {
-        if (escaped) {
-          escaped = false;
-        } else if (ch === "\\") {
-          escaped = true;
-        } else if (ch === '"') {
-          inString = false;
-        }
-
-        continue;
-      }
-
-      if (ch === '"') {
-        inString = true;
-      } else if (ch === "{") {
-        depth++;
-      } else if (ch === "}") {
-        depth--;
-
-        if (depth === 0) {
-          parsed = JSON.parse(
-            cleaned.slice(start, i + 1)
-          );
-
-          found = true;
-          break;
+      if (depth === 0) {
+        try {
+          return JSON.parse(cleaned.slice(start, i + 1));
+        } catch (_) {
+          throw new Error("O JSON produzido está malformado.");
         }
       }
     }
-
-    if (!found) {
-      throw new Error(
-        "A resposta JSON do fornecedor está incompleta."
-      );
-    }
   }
 
-  if (
-    !parsed ||
-    typeof parsed !== "object" ||
-    Array.isArray(parsed)
-  ) {
-    throw new Error(
-      "A resposta não é um objeto JSON."
-    );
-  }
-
-  if (
-    format === "pptx" &&
-    (
-      !Array.isArray(parsed.slides) ||
-      !parsed.slides.length
-    )
-  ) {
-    throw new Error(
-      "A apresentação não contém diapositivos válidos."
-    );
-  }
-
-  if (
-    format === "xlsx" &&
-    (
-      !Array.isArray(parsed.sheets) ||
-      !parsed.sheets.length
-    )
-  ) {
-    throw new Error(
-      "A folha de cálculo não contém folhas válidas."
-    );
-  }
-
-  if (
-    ["docx", "pdf"].includes(format) &&
-    !Array.isArray(parsed.sections)
-  ) {
-    throw new Error(
-      "O documento não contém secções válidas."
-    );
-  }
+  throw new Error("A resposta JSON está incompleta ou truncada.");
 }
 
-// ============================================
-// COMUNICAÇÃO COM CADA FORNECEDOR
-// ============================================
+function validateGeneratedContent(content, format) {
+  const parsed = extractJSON(content);
+
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    throw new Error("A resposta não contém um objeto JSON válido.");
+  }
+
+  if (format === "pptx") {
+    if (!Array.isArray(parsed.slides) || parsed.slides.length === 0) {
+      throw new Error("A apresentação não contém diapositivos.");
+    }
+  }
+
+  if (format === "xlsx") {
+    if (!Array.isArray(parsed.sheets) || parsed.sheets.length === 0) {
+      throw new Error("A folha de cálculo não contém folhas válidas.");
+    }
+  }
+
+  if (["docx", "pdf"].includes(format)) {
+    if (!Array.isArray(parsed.sections)) {
+      throw new Error("O documento não contém secções válidas.");
+    }
+  }
+
+  return parsed;
+}
+
+// =====================================================
+// PROVIDER REQUEST
+// =====================================================
 
 async function callProvider(provider, body) {
   const controller = new AbortController();
+  const started = Date.now();
 
   const timer = setTimeout(
     () => controller.abort(),
-    PROVIDER_TIMEOUT_MS
+    TIMEOUT_MS
   );
 
   try {
     const headers = {
-      Authorization: `Bearer ${process.env[provider.key]}`,
+      "Authorization": `Bearer ${process.env[provider.key]}`,
       "Content-Type": "application/json"
     };
 
     if (provider.id === "openrouter") {
       headers["HTTP-Referer"] =
-        process.env.APP_PUBLIC_URL ||
-        "https://medbidocz.vercel.app";
+        process.env.APP_PUBLIC_URL || "https://medbidocz.vercel.app";
 
       headers["X-Title"] = "MEDBI DOCZ AI";
     }
 
+    const requestBody = {
+      model: provider.model,
+      messages: body.messages,
+      temperature: Number.isFinite(Number(body.temperature))
+        ? Math.min(1, Math.max(0, Number(body.temperature)))
+        : 0.35,
+      max_tokens: Math.min(
+        8000,
+        Math.max(1000, Number(body.max_tokens) || 6000)
+      ),
+      stream: false
+    };
+
     const response = await fetch(provider.url, {
       method: "POST",
       headers,
-      signal: controller.signal,
-      body: JSON.stringify({
-        model: provider.model,
-        messages: body.messages,
-        temperature: Number.isFinite(body.temperature)
-          ? Math.min(1, Math.max(0, body.temperature))
-          : 0.35,
-        max_tokens: Math.min(
-          8000,
-          Math.max(1000, Number(body.max_tokens) || 6000)
-        ),
-        stream: false
-      })
+      body: JSON.stringify(requestBody),
+      signal: controller.signal
     });
 
     let data;
 
     try {
       data = await response.json();
-    } catch {
-      throw new Error(
-        `HTTP ${response.status}: resposta não JSON.`
-      );
+    } catch (_) {
+      throw new Error(`HTTP ${response.status}: resposta inválida.`);
     }
 
     if (!response.ok) {
@@ -272,33 +253,24 @@ async function callProvider(provider, body) {
 
       const error = new Error(safeMessage(message));
       error.status = response.status;
-
       throw error;
     }
 
     const choice = data?.choices?.[0];
     const content = choice?.message?.content;
 
-    if (
-      !choice ||
-      content == null ||
-      (
-        typeof content === "string" &&
-        !content.trim()
-      )
-    ) {
-      throw new Error(
-        "Resposta vazia ou incompatível com Chat Completions."
-      );
+    if (!choice || content == null) {
+      throw new Error("O fornecedor devolveu uma resposta vazia.");
     }
 
     if (choice.finish_reason === "length") {
-      throw new Error(
-        "Resposta truncada pelo limite de tokens do fornecedor."
-      );
+      throw new Error("Resposta truncada: limite de tokens atingido.");
     }
 
-    validateGeneratedContent(content, body.format);
+    const parsed = validateGeneratedContent(
+      content,
+      body.format
+    );
 
     return {
       id: data.id || `medbi-${Date.now()}`,
@@ -310,30 +282,47 @@ async function callProvider(provider, body) {
           index: 0,
           message: {
             role: "assistant",
-            content
+            content: JSON.stringify(parsed)
           },
           finish_reason: choice.finish_reason || "stop"
         }
       ],
-      usage: data.usage || null
+      usage: data.usage || null,
+      elapsed_ms: Date.now() - started
     };
+
+  } catch (error) {
+    if (error.name === "AbortError") {
+      throw new Error(
+        `Tempo de espera excedido (${TIMEOUT_MS / 1000}s).`
+      );
+    }
+
+    throw error;
 
   } finally {
     clearTimeout(timer);
   }
 }
 
-// ============================================
-// FUNÇÃO PRINCIPAL — API MEDBI DOCZ AI
-// ============================================
+// =====================================================
+// MAIN API HANDLER
+// =====================================================
 
 module.exports = async function handler(req, res) {
 
   // CORS
+  const origin = req.headers.origin;
+  const allowedOrigin = process.env.APP_PUBLIC_URL;
 
   res.setHeader(
     "Access-Control-Allow-Origin",
-    process.env.APP_PUBLIC_URL || "*"
+    allowedOrigin || "*"
+  );
+
+  res.setHeader(
+    "Vary",
+    "Origin"
   );
 
   res.setHeader(
@@ -346,24 +335,34 @@ module.exports = async function handler(req, res) {
     "Content-Type, Authorization"
   );
 
-  if (req.method === "OPTIONS") {
-    return res.status(204).end();
-  }
-
-  // Informações dos fornecedores
-
-  if (req.method === "GET") {
-    return json(res, 200, {
-      mode: "automatic-fallback",
-      providers: PROVIDERS.map(provider => ({
-        id: provider.id,
-        label: provider.label,
-        configured: configured(provider)
-      }))
+  if (
+    allowedOrigin &&
+    origin &&
+    origin !== allowedOrigin
+  ) {
+    return json(res, 403, {
+      error: "Origem não autorizada."
     });
   }
 
-  // Apenas POST permitido para geração
+  if (req.method === "OPTIONS") {
+    res.status(204);
+    return res.end();
+  }
+
+  // STATUS DOS FORNECEDORES
+  if (req.method === "GET") {
+    return json(res, 200, {
+      mode: "automatic-fallback",
+      total_providers: PROVIDERS.length,
+      configured_providers: PROVIDERS.filter(isConfigured).length,
+      providers: PROVIDERS.map(provider => ({
+        id: provider.id,
+        label: provider.label,
+        configured: isConfigured(provider)
+      }))
+    });
+  }
 
   if (req.method !== "POST") {
     return json(res, 405, {
@@ -371,83 +370,73 @@ module.exports = async function handler(req, res) {
     });
   }
 
-  // ==========================================
-  // AUTENTICAÇÃO
-  // ==========================================
-
-  const expectedCode =
-    process.env.MEDBI_DOCZ_ACCESS_CODE;
-
-  const suppliedCode = String(
-    req.headers.authorization || ""
-  )
-    .replace(/^Bearer\s+/i, "")
-    .trim();
+  // ACCESS CODE
+  const expectedCode = process.env.MEDBI_DOCZ_ACCESS_CODE;
 
   if (!expectedCode) {
     return json(res, 503, {
-      error:
-        "O administrador ainda não configurou MEDBI_DOCZ_ACCESS_CODE na Vercel."
+      error: "O administrador ainda não configurou MEDBI_DOCZ_ACCESS_CODE na Vercel."
     });
   }
+
+  const suppliedCode = String(
+    req.headers.authorization || ""
+  ).replace(/^Bearer\s+/i, "").trim();
 
   const expectedBuffer = Buffer.from(expectedCode);
   const suppliedBuffer = Buffer.from(suppliedCode);
 
-  const codeIsValid =
+  const validCode =
     suppliedBuffer.length === expectedBuffer.length &&
     crypto.timingSafeEqual(
       suppliedBuffer,
       expectedBuffer
     );
 
-  if (!codeIsValid) {
+  if (!validCode) {
     return json(res, 401, {
-      error:
-        "Código de acesso inválido. Confirma o código com o administrador."
+      error: "Código de acesso inválido."
     });
   }
 
-  // ==========================================
-  // VALIDAÇÃO DO PEDIDO
-  // ==========================================
-
+  // VALIDATE REQUEST
   const body = req.body || {};
 
   if (
     !Array.isArray(body.messages) ||
-    !body.messages.length ||
-    !body.messages.every(
-      message =>
-        message &&
-        ["system", "user", "assistant"].includes(message.role) &&
-        typeof message.content === "string"
+    body.messages.length === 0 ||
+    !body.messages.every(message =>
+      message &&
+      ["system", "user", "assistant"].includes(message.role) &&
+      typeof message.content === "string"
     )
   ) {
     return json(res, 400, {
-      error:
-        "Pedido inválido: mensagens ausentes ou malformadas."
+      error: "Pedido inválido: mensagens ausentes ou malformadas."
     });
   }
 
   const totalChars = body.messages.reduce(
-    (sum, message) =>
-      sum + message.content.length,
+    (sum, message) => sum + message.content.length,
     0
   );
 
-  if (totalChars > MAX_INPUT_CHARS) {
+  if (totalChars > MAX_CONTENT_LENGTH) {
     return json(res, 413, {
-      error:
-        "O conteúdo enviado é demasiado extenso. Reduz o texto ou os anexos."
+      error: "O conteúdo enviado é demasiado extenso."
     });
   }
 
-  // ==========================================
-  // ORDEM DE ALTERNÂNCIA AUTOMÁTICA
-  // ==========================================
+  const format = String(body.format || "").toLowerCase();
 
-  const order = String(
+  if (!ALLOWED_FORMATS.includes(format)) {
+    return json(res, 400, {
+      error: "Formato não suportado. Utilize DOCX, PDF, PPTX ou XLSX."
+    });
+  }
+
+  // PROVIDER ORDER
+  const requestedOrder = String(
     process.env.MEDBI_PROVIDER_ORDER ||
     "gemini,openrouter,sambanova,cohere,cloudflare"
   )
@@ -455,44 +444,42 @@ module.exports = async function handler(req, res) {
     .map(id => id.trim().toLowerCase())
     .filter(Boolean);
 
-  const byId = new Map(
-    PROVIDERS.map(provider => [
-      provider.id,
-      provider
-    ])
+  const providerMap = new Map(
+    PROVIDERS.map(provider => [provider.id, provider])
   );
 
-  const providers = order
-    .map(id => byId.get(id))
-    .filter(
-      (provider, index, array) =>
-        provider &&
-        array.indexOf(provider) === index &&
-        configured(provider)
+  const providers = requestedOrder
+    .map(id => providerMap.get(id))
+    .filter((provider, index, array) =>
+      provider &&
+      array.indexOf(provider) === index &&
+      isConfigured(provider)
     );
 
-  if (!providers.length) {
+  if (providers.length === 0) {
     return json(res, 503, {
-      error:
-        "Nenhum fornecedor está configurado. O administrador deve adicionar as chaves API na Vercel."
+      error: "Nenhum dos cinco fornecedores está configurado corretamente."
     });
   }
 
-  // ==========================================
-  // SISTEMA AUTOMÁTICO DE FALLBACK
-  // ==========================================
-
+  // AUTOMATIC FALLBACK
   const attempts = [];
 
   for (const provider of providers) {
+    const started = Date.now();
+
     try {
-      const result = await callProvider(
-        provider,
-        body
-      );
+      const result = await callProvider(provider, body);
+
+      attempts.push({
+        provider: provider.label,
+        status: "success",
+        elapsed_ms: Date.now() - started
+      });
 
       return json(res, 200, {
         ...result,
+        mode: "automatic-fallback",
         attempts
       });
 
@@ -500,26 +487,21 @@ module.exports = async function handler(req, res) {
 
       attempts.push({
         provider: provider.label,
-        status: error.status || 0,
-        reason: safeMessage(error.message)
+        status: "failed",
+        http_status: error.status || 0,
+        reason: safeMessage(error.message),
+        elapsed_ms: Date.now() - started
       });
 
-      // Tentar o próximo fornecedor.
-      // Inclui erros HTTP, timeout e respostas inválidas.
-      if (
-        error.status &&
-        !RETRYABLE_STATUS.has(error.status)
-      ) {
-        continue;
-      }
+      // Continua automaticamente para o próximo fornecedor.
+      continue;
     }
   }
 
-  // Todos os fornecedores falharam
-
+  // ALL PROVIDERS FAILED
   return json(res, 502, {
-    error:
-      "Não foi possível gerar o documento: todos os fornecedores configurados falharam, atingiram o limite ou excederam o tempo de resposta.",
+    error: "Não foi possível gerar o documento. Todos os fornecedores configurados falharam ou excederam o tempo de resposta.",
+    total_attempts: attempts.length,
     attempts
   });
 };
