@@ -1,0 +1,7 @@
+{
+  "name": "medbi-docz-ai-multi-engine",
+  "version": "1.0.0",
+  "private": true,
+  "description": "MEDBI DOCZ AI com fallback automático entre sete fornecedores de IA",
+  "engines": { "node": ">=20" }
+}

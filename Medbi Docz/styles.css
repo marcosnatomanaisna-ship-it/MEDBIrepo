@@ -6,3 +6,12 @@
 
 /* MEDBI Docz v0.3 — rich Word document preview */
 .preview .doc-subtitle{color:#9eb2cc;font-style:italic;font-size:13px;margin-top:-7px}.preview .doc-callout{background:#1b2d47;border-left:3px solid #78a8f5;border-radius:7px;padding:10px 13px;margin:12px 0;color:#dce9fb}.preview .doc-callout p{margin:5px 0 0}.preview .doc-table{width:100%;border-collapse:collapse;margin:12px 0;font-size:11px}.preview .doc-table th{background:#243d60;color:#fff;text-align:left}.preview .doc-table td,.preview .doc-table th{border:1px solid #40536d;padding:8px;vertical-align:top}.preview ol{padding-left:22px}
+
+/* MEDBI DOCZ AI Multi-Engine status */
+.engine-auto{display:flex;flex-direction:column;gap:5px;padding:12px 14px;border:1px solid var(--line,#dbe4ee);border-radius:12px;background:var(--panel-soft,#f7fafc)}
+.engine-auto b{font-size:13px;color:var(--ink,#243247)}
+.engine-auto small{font-size:11px;line-height:1.45;color:var(--muted,#718096)}
+.engine-pulse{width:8px;height:8px;border-radius:50%;background:#16a085;box-shadow:0 0 0 4px rgba(22,160,133,.12)}
+.provider-status{margin-top:14px;padding:12px;border:1px solid #dce5ee;border-radius:10px;background:#f7fafc}
+.provider-status b{font-size:12px;color:#34465e}
+.provider-status p{margin:7px 0 0;font-size:12px;line-height:1.65;color:#617187}

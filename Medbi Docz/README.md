@@ -1,44 +1,61 @@
-# MEDBI DOCZ AI — primeira etapa de estabilização
+# MEDBI DOCZ AI — Multi-Engine
 
-Este pacote contém o módulo de criação de documentos por IA, mantido separado do MEDBI DOCZ Office para permitir desenvolvimento e testes independentes.
+Esta versão liga o criador de documentos a sete fornecedores de IA, com fallback automático no backend:
 
-## Conteúdo
+1. Google Gemini
+2. GroqCloud
+3. SambaNova
+4. Cloudflare Workers AI
+5. NVIDIA NIM
+6. Cohere
+7. OpenRouter
+
+O frontend envia uma única solicitação para `/api/generate`. O backend tenta os fornecedores configurados pela ordem de `MEDBI_PROVIDER_ORDER`. Se um fornecedor atingir um limite, estiver indisponível, devolver erro, exceder o tempo atribuído, truncar a resposta ou não devolver o JSON esperado para o formato escolhido, o mesmo pedido é enviado ao seguinte. As chaves dos fornecedores nunca são enviadas ao navegador.
+
+## Estrutura
 
 - `index.html` — interface do criador.
-- `styles.css` — estilos próprios do criador (não usar o `styles.css` do editor React).
-- `app.js` — geração por OpenRouter, leitura de anexos, pré-visualização, exportação e histórico local.
+- `styles.css` — estilos da interface.
+- `app.js` — leitura dos anexos, pedido ao backend, pré-visualização, exportação e histórico.
+- `api/generate.js` — backend Vercel com os sete conectores e fallback.
+- `.env.example` — lista das variáveis de ambiente necessárias.
+- `vercel.json` — configuração da função serverless.
 
-## Como testar
+## Configuração do administrador na Vercel
 
-1. Extraia a pasta.
-2. Abra um terminal dentro dela.
-3. Execute `python -m http.server 8080`.
-4. Abra `http://localhost:8080` no navegador.
-5. Em **Configurar IA**, introduza a sua própria chave OpenRouter.
-6. Escreva uma instrução, escolha o formato e gere o documento.
+1. Coloque estes ficheiros na raiz do mesmo projeto GitHub ligado à Vercel. A pasta `api` deve ficar na raiz, ao lado de `index.html`.
+2. Na Vercel, abra **Project → Settings → Environment Variables**.
+3. Adicione `MEDBI_DOCZ_ACCESS_CODE` com um código longo, aleatório e privado. Este é o código de acesso que será fornecido apenas aos utilizadores autorizados.
+4. Adicione as chaves que possuir. Os sete fornecedores estão integrados, mas só os que tiverem as respetivas variáveis serão ativados:
+   - `GEMINI_API_KEY`
+   - `GROQ_API_KEY`
+   - `SAMBANOVA_API_KEY`
+   - `CLOUDFLARE_API_TOKEN` e `CLOUDFLARE_ACCOUNT_ID` (token com permissão Workers AI Read)
+   - `NVIDIA_API_KEY`
+   - `COHERE_API_KEY`
+   - `OPENROUTER_API_KEY`
+5. Se necessário, ajuste os modelos com `GEMINI_MODEL`, `GROQ_MODEL`, `SAMBANOVA_MODEL`, `CLOUDFLARE_MODEL`, `NVIDIA_MODEL`, `COHERE_MODEL` e `OPENROUTER_MODEL`. Os nomes predefinidos estão no `.env.example` e podem mudar conforme a disponibilidade dos catálogos.
+6. Opcionalmente, defina `MEDBI_PROVIDER_ORDER` para mudar a ordem, por exemplo `groq,gemini,sambanova,cloudflare,nvidia,cohere,openrouter`.
+7. Faça **Redeploy** depois de guardar as variáveis.
+8. Abra **Configurar IA** na aplicação. A lista indica quais fornecedores têm as variáveis necessárias configuradas. Introduza o código de acesso criado no passo 3.
 
-A aplicação precisa de ligação à Internet para consultar a OpenRouter e carregar as bibliotecas externas de leitura/exportação.
+Não coloque chaves API em `index.html`, `app.js`, CSS, GitHub ou variáveis `NEXT_PUBLIC_`. As chaves devem existir apenas nas Environment Variables da Vercel.
 
-## Melhorias incluídas nesta etapa
+## Desenvolvimento local
 
-- Leitura mais tolerante do JSON devolvido pelo modelo, inclusive quando vem acompanhado de blocos Markdown ou texto exterior.
-- Mensagem específica para respostas truncadas pelo limite de tokens.
-- Validação mínima da estrutura antes de criar DOCX, PDF, PPTX ou XLSX.
-- Limite de 120 segundos para uma solicitação à IA.
-- Mensagens mais claras para erros HTTP, modelos indisponíveis e bibliotecas de leitura ausentes.
-- Verificação de anexos até 20 MB e máximo de 5 ficheiros por projeto.
-- Histórico local com tratamento de erros de armazenamento e limite de 20 projetos.
-- Botão de download desativado para projetos recuperados do histórico até serem novamente gerados.
+Requer Node.js 20 ou superior e uma ferramenta que sirva funções Vercel. `python -m http.server` serve apenas os ficheiros estáticos e **não executa** `/api/generate`.
 
-## Limitações conhecidas — ainda não é versão final
+Pode usar a Vercel CLI e executar `vercel dev` na raiz do projeto, depois de configurar as variáveis de ambiente localmente. Não publique o ficheiro `.env`.
 
-- A chave OpenRouter é introduzida pelo utilizador e fica apenas em `sessionStorage`; não existe ainda backend próprio seguro.
-- A leitura de PDF extrai texto digital; PDF digitalizado pode precisar de OCR.
-- As bibliotecas são carregadas por CDN; portanto, o módulo ainda não é totalmente offline.
-- O histórico fica no armazenamento local do navegador e não sincroniza entre dispositivos.
-- A geração de apresentações e folhas de cálculo ainda precisa de testes funcionais e aperfeiçoamento de layouts, fórmulas e conteúdo.
-- A integração com o MEDBI DOCZ Office ainda não foi feita. O formato de intercâmbio será definido numa etapa posterior.
+## Limites e comportamento
 
-## Segurança
+- O backend reserva até 7 segundos por fornecedor, para que uma função Vercel com limite de 60 segundos consiga experimentar a sequência configurada.
+- Se um fornecedor for lento, pode ser ignorado antes de terminar uma geração longa; o próximo será tentado automaticamente.
+- Os modelos e as quotas gratuitas variam. A integração não torna os serviços ilimitados nem garante que cada fornecedor mantenha uma modalidade gratuita.
+- Alguns fornecedores exigem permissões específicas, conta ativa, verificação ou faturação ativada. Confirme as condições no painel de cada fornecedor.
+- O código de acesso é um controlo simples para limitar chamadas públicas; distribua-o apenas a utilizadores autorizados e altere-o se for divulgado. Para uma aplicação pública com muitos utilizadores, implemente autenticação individual e rate limiting persistente.
+- Os anexos são extraídos no navegador e o respetivo texto é enviado ao fornecedor que responder. Não envie dados clínicos identificáveis ou informação confidencial sem rever as condições de privacidade de cada serviço.
 
-Nunca coloque uma chave API partilhada no código público. Antes de publicar a versão multiutilizador, a chamada à OpenRouter deve passar por um backend protegido por variável de ambiente, autenticação, limites de utilização e controlo de custos.
+## Formatos
+
+A geração e exportação continuam a ser feitas no navegador através das bibliotecas já presentes no `index.html`: DOCX, PDF, PPTX e XLSX. O backend devolve apenas o conteúdo estruturado produzido pela IA.

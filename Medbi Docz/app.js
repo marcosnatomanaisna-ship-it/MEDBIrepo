@@ -2,7 +2,7 @@
 (() => {
   const $ = id => document.getElementById(id);
   let selectedFormat = "docx", uploadedFiles = [], generated = null, generatedBlob = null;
-  const apiKeyStore = "medbi_docz_key_session";
+  const accessCodeStore = "medbi_docz_access_session";
   if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js";
   if (window.mermaid) mermaid.initialize({startOnLoad:false,theme:"dark"});
 
@@ -34,8 +34,17 @@
     return data;
   }
 
-  $("apiSettings").onclick=()=>$("settingsDialog").showModal();
-  $("saveKey").onclick=e=>{e.preventDefault();const k=$("apiKey").value.trim();if(!k){toast("Introduce una API Key válida.");return}sessionStorage.setItem(apiKeyStore,k);$("settingsDialog").close();toast("Clave guardada en esta sesión.")};
+  $("apiSettings").onclick=async()=>{
+    const input=$("accessCode"); input.value=sessionStorage.getItem(accessCodeStore)||"";
+    $("providerStatus").textContent="A verificar fornecedores configurados…";
+    $("settingsDialog").showModal();
+    try{
+      const r=await fetch("/api/generate",{method:"GET",cache:"no-store"});
+      const d=await r.json();
+      $("providerStatus").textContent=(d.providers||[]).map(x=>`${x.label}: ${x.configured?"variável definida":"variável ausente"}`).join(" · ")||"Não foi possível consultar a configuração.";
+    }catch{$("providerStatus").textContent="Não foi possível consultar o backend. Confirma se a aplicação está publicada na Vercel."}
+  };
+  $("saveAccessCode").onclick=e=>{e.preventDefault();const code=$("accessCode").value.trim();if(!code){toast("Introduz o código de acesso fornecido pelo administrador.");return}sessionStorage.setItem(accessCodeStore,code);$("settingsDialog").close();toast("Código de acesso guardado nesta sessão.")};
   $("newProject").onclick=()=>{if(requestController){requestController.abort();requestController=null}$("prompt").value="";uploadedFiles=[];renderFiles();$("resultPanel").classList.add("hidden");generated=null;generatedBlob=null;$("downloadBtn").disabled=true;setBusy(false);toast("Nuevo proyecto listo.")};
   $("clearPrompt").onclick=()=>{$("prompt").value="";uploadedFiles=[];renderFiles()};
   document.querySelectorAll(".format-card").forEach(b=>b.onclick=()=>{document.querySelectorAll(".format-card").forEach(x=>x.classList.remove("selected"));b.classList.add("selected");selectedFormat=b.dataset.format});
@@ -54,8 +63,8 @@
   async function generate(){
     const prompt=$("prompt").value.trim();
     if(!prompt&&!uploadedFiles.length){toast("Escribe una instrucción o adjunta un archivo.");return}
-    const key=sessionStorage.getItem(apiKeyStore);
-    if(!key){$("settingsDialog").showModal();toast("Primero configura tu API Key.");return}
+    const accessCode=sessionStorage.getItem(accessCodeStore);
+    if(!accessCode){$("settingsDialog").showModal();toast("Introduz o código de acesso do MEDBI DOCZ AI.");return}
     if(requestController){requestController.abort()}
     requestController=new AbortController();
     const controller=requestController;
@@ -63,7 +72,6 @@
     const timeoutId=setTimeout(()=>{timedOut=true;controller.abort()},120000);
     setBusy(true);
     try{
-      const model=$("modelSelect").value;
       const source=uploadedFiles.map(f=>`\n\n--- ARCHIVO: ${f.name} ---\n${f.text}`).join("");
       const schema=selectedFormat==="pptx"
         ? `Devuelve JSON válido con: {"title":"...","subtitle":"...","theme":"navy|light|teal|violet","slides":[{"title":"...","layout":"title|content|split|stat|process|quote","bullets":["..."],"notes":"...","visual":"descripción concreta de imagen/diagrama","takeaway":"idea clave opcional","stats":[{"value":"...","label":"..."}],"steps":["..."]}]}. Crea entre 5 y 15 diapositivas. Alterna layouts cuando aporte claridad. No inventes estadísticas; usa stats solo si existen en la fuente.`
@@ -74,29 +82,34 @@
       const styleGuide=selectedFormat==="docx"||selectedFormat==="pdf"?` Estilo editorial solicitado: ${docStyle}. Si es automático, elige una paleta y composición adecuadas al tema. Paletas: ocean, forest, indigo, plum, terracotta, slate, teal, sand. Portadas: clinical, editorial, modern, minimal, report. Para académico/médico usa jerarquía formal y terminología precisa; para informes, síntesis ejecutiva cuando proceda; para profesional, lenguaje claro; para minimalista, limpieza sin perder contenido.`:"";
       const system=`Eres MEDBI DOCZ AI, un editor y redactor profesional. Planifica el documento completo antes de responder. Cada sección debe aportar información nueva. No uses relleno ni repitas definiciones, argumentos, ejemplos o párrafos. Conserva los datos relevantes de los archivos adjuntos, respeta su sentido y no inventes datos, autores, DOI, estadísticas ni referencias. Si falta información, indícalo. Ajusta la extensión a la petición y entrega un documento coherente, completo y claro. Devuelve exclusivamente un objeto JSON válido, sin markdown, sin comentarios y sin texto antes o después. ${schema}${styleGuide}`;
       const userContent=`INSTRUCCIÓN:\n${prompt||"Crea un documento claro y bien estructurado a partir del archivo."}\n\nCONTENIDO ADJUNTO:\n${source.slice(0,45000)}`;
-      const response=await fetch("https://openrouter.ai/api/v1/chat/completions",{
+      const response=await fetch("/api/generate",{
         method:"POST",signal:controller.signal,
-        headers:{"Authorization":"Bearer "+key,"Content-Type":"application/json","HTTP-Referer":location.origin,"X-Title":"MEDBI DOCZ AI"},
-        body:JSON.stringify({model,messages:[{role:"system",content:system},{role:"user",content:userContent}],temperature:.35,max_tokens:selectedFormat==="pptx"?7000:6000})
+        headers:{"Authorization":"Bearer "+accessCode,"Content-Type":"application/json"},
+        body:JSON.stringify({messages:[{role:"system",content:system},{role:"user",content:userContent}],format:selectedFormat,max_tokens:selectedFormat==="pptx"?7000:6000,temperature:.35})
       });
-      let data;try{data=await response.json()}catch{throw new Error("El servicio de IA devolvió una respuesta ilegible.")}
-      if(!response.ok){const detail=data?.error?.message||data?.message||"";throw new Error(detail||`Error de OpenRouter (${response.status}). Comprueba el modelo y tu API Key.`)}
+      let data;try{data=await response.json()}catch{throw new Error("O backend MEDBI DOCZ AI devolveu uma resposta ilegível.")}
+      if(!response.ok){
+        const detail=data?.error||data?.message||`Erro do backend (${response.status}).`;
+        const tried=Array.isArray(data?.attempts)&&data.attempts.length?" Fornecedores tentados: "+data.attempts.map(x=>x.provider+" ("+x.reason+")").join("; "):"";
+        throw new Error(detail+tried);
+      }
       const choice=data.choices?.[0];
-      if(!choice)throw new Error("El servicio no devolvió una respuesta. Comprueba el modelo seleccionado.");
-      if(choice.finish_reason==="length")throw new Error("La respuesta se interrumpió por alcanzar el límite de salida. Pide un documento más breve o vuelve a intentarlo con otro modelo.");
+      if(!choice)throw new Error("Nenhum fornecedor devolveu uma resposta válida.");
+      if(choice.finish_reason==="length")throw new Error("A resposta foi interrompida por atingir o limite de tokens. Reduz a extensão solicitada e tenta novamente.");
+      const model=data.provider||"Motor automático";
       const parsed=validateDocument(parseModelJson(choice.message?.content),selectedFormat);
       generated=parsed;
       generatedBlob=await buildFile(parsed,selectedFormat);
       if(!(generatedBlob instanceof Blob)||!generatedBlob.size)throw new Error("No se pudo crear el archivo de salida. Intenta nuevamente.");
       showPreview(parsed,selectedFormat);
       $("resultPanel").classList.remove("hidden");
-      $("resultSummary").textContent=`${parsed.title} · ${selectedFormat.toUpperCase()} · ${model}`;
+      $("resultSummary").textContent=`${parsed.title} · ${selectedFormat.toUpperCase()} · ${model} · fallback automático`;
       $("downloadBtn").disabled=false;
       saveHistory({title:parsed.title,format:selectedFormat,created:new Date().toISOString(),data:parsed});
       toast("Documento generado correctamente.");
       $("resultPanel").scrollIntoView({behavior:"smooth",block:"start"});
     }catch(err){
-      if(err.name==="AbortError")toast(timedOut?"La solicitud tardó demasiado. Intenta con un documento más breve o un modelo distinto.":"Generación cancelada.");
+      if(err.name==="AbortError")toast(timedOut?"A geração excedeu o tempo limite do navegador. Tenta um documento mais curto.":"Geração cancelada.");
       else{console.error(err);toast(err.message||"No se pudo generar el documento.")}
     }finally{clearTimeout(timeoutId);if(requestController===controller)requestController=null;setBusy(false)}
   }
