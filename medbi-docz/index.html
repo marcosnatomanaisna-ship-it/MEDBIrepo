@@ -1,1 +1,126 @@
-t
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#101827">
+  <title>MEDBI DOCZ AI — Criador de documentos</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">M</div>
+        <div><strong>MEDBI <span>Docz</span></strong><small>AI DOCUMENT STUDIO</small></div>
+      </div>
+      <button class="new-project" id="newProject">＋ Nuevo proyecto</button>
+      <div class="side-label">ESPACIO DE TRABAJO</div>
+      <button class="nav-item active" data-view="create">✦ Crear documento</button>
+      <button class="nav-item" data-view="history">◷ Historial</button>
+      <div class="side-spacer"></div>
+      <div class="api-status"><span class="status-dot"></span><div><b>Multi-Engine</b><small>7 fornecedores · fallback automático</small></div></div>
+      <div class="sidebar-foot">MEDBI DOCZ AI <span>v0.6.0 · MVP</span></div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div><div class="eyebrow">DOCUMENT WORKSPACE</div><h1 id="pageTitle">¿Qué vamos a crear hoy?</h1></div>
+        <button class="api-button" id="apiSettings">⚙ Configurar IA</button>
+      </header>
+
+      <section id="createView">
+        <div class="hero">
+          <div class="hero-copy">
+            <div class="pill">✦ TU ESTUDIO DOCUMENTAL CON IA</div>
+            <h2>De una idea a un<br><em>documento impecable.</em></h2>
+            <p>Crea documentos Word y PDF con estructura editorial, formato profesional y contenido claro, sin repeticiones innecesarias.</p>
+          </div>
+          <div class="hero-art" aria-hidden="true"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="doc-stack"><div class="doc doc-back"></div><div class="doc doc-front"><i></i><i></i><i></i><b>✦</b></div></div></div>
+        </div>
+
+        <div class="workspace-grid">
+          <section class="composer panel">
+            <div class="panel-heading"><div><span class="step">01</span><b>Describe tu documento</b></div><span class="muted">Contenido completo, claro y sin redundancias</span></div>
+            <textarea id="prompt" placeholder="Ej.: Crea un documento académico sobre insuficiencia cardíaca. Explica definición, causas, fisiopatología, manifestaciones, diagnóstico y tratamiento. Evita repetir ideas y utiliza tablas cuando aporten claridad..."></textarea>
+            <div class="prompt-tools">
+              <label class="upload-btn" for="fileInput">＋ Adjuntar archivo</label>
+              <input id="fileInput" type="file" accept=".pdf,.docx,.txt,.md,.csv" multiple hidden>
+              <span id="fileNames" class="muted">PDF, DOCX, TXT, MD o CSV</span>
+              <button id="clearPrompt" class="text-button">Limpiar</button>
+            </div>
+            <div id="fileList" class="file-list"></div>
+
+            <div class="panel-heading format-heading"><div><span class="step">02</span><b>Formato de salida</b></div><span class="muted">Selecciona uno</span></div>
+            <div class="format-grid">
+              <button class="format-card" data-format="pptx"><span class="format-icon ppt">P</span><b>PowerPoint</b><small>.pptx</small></button>
+              <button class="format-card" data-format="pdf"><span class="format-icon pdf">PDF</span><b>Documento PDF</b><small>.pdf</small></button>
+              <button class="format-card selected" data-format="docx"><span class="format-icon word">W</span><b>Word</b><small>.docx</small></button>
+              <button class="format-card" data-format="xlsx"><span class="format-icon excel">X</span><b>Excel</b><small>.xlsx</small></button>
+            </div>
+            <div class="advanced-row" id="docStyleRow">
+              <label for="docStyleSelect">Estilo del documento</label>
+              <select id="docStyleSelect"><option value="auto" selected>Automático — según el contenido</option><option value="academic">Académico / Medicina</option><option value="report">Informe profesional</option><option value="professional">Profesional moderno</option><option value="minimal">Minimalista</option></select>
+            </div>
+            <div class="advanced-row engine-row">
+              <label>Motor de inteligência artificial</label>
+              <div class="engine-auto"><span class="engine-pulse"></span><b>Automático — 7 fornecedores</b><small>O sistema muda de fornecedor se houver limite ou indisponibilidade.</small></div>
+            </div>
+            <button class="generate-btn" id="generateBtn"><span>✦</span> Generar documento <span class="arrow">→</span></button>
+            <p class="privacy-note">Os fornecedores e as respetivas chaves são configurados pelo administrador. O MEDBI DOCZ AI seleciona automaticamente o próximo motor disponível.</p>
+          </section>
+
+          <aside class="right-column">
+            <div class="panel tips-panel">
+              <div class="panel-heading"><b>✧ Consejos para mejores resultados</b></div>
+              <div class="tip"><span>01</span><div><b>Define el objetivo</b><p>Explica para quién es el documento y qué debe conseguir.</p></div></div>
+              <div class="tip"><span>02</span><div><b>Describe el estilo</b><p>Indica si buscas un diseño académico, corporativo o minimalista.</p></div></div>
+              <div class="tip"><span>03</span><div><b>Especifica el detalle</b><p>Di cuántas páginas, diapositivas o secciones necesitas.</p></div></div>
+            </div>
+            <div class="panel capability-panel">
+              <div class="cap-head"><b>Capacidades</b><span class="live-dot">MVP</span></div>
+              <div class="cap-row"><span>✦</span> Redacción estructurada sin redundancias</div>
+              <div class="cap-row"><span>↗</span> Exportación Word y PDF profesionales</div>
+              <div class="cap-row"><span>▧</span> Lectura de PDF y Word</div>
+              <div class="cap-row"><span>⌘</span> Proyectos guardados localmente</div>
+              <div class="cap-foot">Diseño adaptativo por contenido · Word y PDF · Marca discreta BY MEDBI.</div>
+            </div>
+          </aside>
+        </div>
+        <section id="resultPanel" class="panel result-panel hidden">
+          <div class="result-top"><div><span class="step">03</span><b>Documento preparado</b><p id="resultSummary" class="muted"></p></div><button id="downloadBtn" class="download-btn">↓ Descargar archivo</button></div>
+          <div id="preview" class="preview"></div>
+        </section>
+      </section>
+
+      <section id="historyView" class="panel hidden">
+        <div class="panel-heading"><b>Historial de proyectos</b><button id="clearHistory" class="text-button">Borrar historial</button></div>
+        <div id="historyList" class="history-list"></div>
+      </section>
+      <footer>MEDBI DOCZ AI · Criado para transformar ideias em documentos. <span>Los archivos se procesan en tu navegador.</span></footer>
+    </main>
+  </div>
+
+  <dialog id="settingsDialog" class="modal">
+    <form method="dialog" id="settingsForm">
+      <div class="modal-head"><div><span class="eyebrow">CONFIGURACIÓN</span><h2>Configuração dos motores de IA</h2></div><button class="close" value="cancel">×</button></div>
+      <p>As chaves dos sete fornecedores são mantidas no backend da Vercel e nunca são enviadas para o navegador. Para utilizar o serviço, introduz o código de acesso fornecido pelo administrador.</p>
+      <label class="field-label" for="accessCode">Código de acesso MEDBI DOCZ AI</label>
+      <input id="accessCode" type="password" placeholder="Código de acesso" autocomplete="off">
+      <div class="modal-actions"><span class="muted">Configuração exclusiva do administrador</span><button class="primary-btn" id="saveAccessCode" value="default">Guardar código</button></div>
+      <div class="provider-status"><b>Estado dos fornecedores</b><p id="providerStatus">A verificar…</p></div>
+      <div class="warning">As quotas gratuitas, modelos e limites dependem de cada fornecedor e podem mudar. Se um motor falhar ou atingir o limite, o backend tenta automaticamente o seguinte. Não introduzas aqui chaves API dos fornecedores.</div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast"></div>
+  <script src="app.js"></script>
+</body>
+</html>
