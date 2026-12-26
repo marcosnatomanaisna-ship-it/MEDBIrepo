@@ -6,30 +6,61 @@
   if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js";
   if (window.mermaid) mermaid.initialize({startOnLoad:false,theme:"dark"});
 
-  function toast(message){const el=$("toast");el.textContent=message;el.classList.add("show");setTimeout(()=>el.classList.remove("show"),2800)}
+  let requestController = null;
+  function toast(message){const el=$("toast");if(!el)return;el.textContent=message;el.classList.add("show");setTimeout(()=>el.classList.remove("show"),3800)}
   function escapeHtml(s=""){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
   function setBusy(b){$("generateBtn").disabled=b;$("generateBtn").innerHTML=b?"◌ Preparando documento… <span class='arrow'>···</span>":"✦ Generar documento <span class='arrow'>→</span>"}
+  function safeRead(key,fallback){try{return JSON.parse(localStorage.getItem(key)||JSON.stringify(fallback))}catch{return fallback}}
+  function parseModelJson(value){
+    const raw=Array.isArray(value)?value.map(x=>x?.text||"").join("\n"):String(value||"");
+    const cleaned=raw.replace(/^\uFEFF/,"").replace(/```(?:json)?/gi,"").trim();
+    try{return JSON.parse(cleaned)}catch{}
+    // Recupera o primeiro objeto JSON completo mesmo que o modelo acrescente texto externo.
+    const start=cleaned.indexOf("{");if(start<0)throw new Error("A IA não devolveu um objeto JSON. Tente novamente ou escolha outro modelo.");
+    let depth=0,inString=false,escaped=false;
+    for(let i=start;i<cleaned.length;i++){
+      const ch=cleaned[i];
+      if(inString){if(escaped)escaped=false;else if(ch==="\\")escaped=true;else if(ch==='"')inString=false;continue}
+      if(ch==='"'){inString=true;continue}if(ch==="{")depth++;if(ch==="}"){depth--;if(depth===0){try{return JSON.parse(cleaned.slice(start,i+1))}catch(e){throw new Error("A resposta da IA contém JSON inválido: "+e.message)}}}
+    }
+    throw new Error("A resposta da IA parece incompleta. Reduza a extensão solicitada ou tente novamente.");
+  }
+  function validateDocument(data,format){
+    if(!data||typeof data!=="object"||Array.isArray(data))throw new Error("A IA devolveu um documento num formato inesperado.");
+    if(format==="pptx"&&(!Array.isArray(data.slides)||!data.slides.length))throw new Error("A apresentação veio sem diapositivos. Tente gerar novamente.");
+    if(format==="xlsx"&&(!Array.isArray(data.sheets)||!data.sheets.length))throw new Error("A folha de cálculo veio sem folhas. Tente gerar novamente.");
+    if((format==="docx"||format==="pdf")&&!Array.isArray(data.sections))throw new Error("O documento veio sem secções estruturadas. Tente gerar novamente.");
+    data.title=String(data.title||"Documento MEDBI");
+    return data;
+  }
 
   $("apiSettings").onclick=()=>$("settingsDialog").showModal();
   $("saveKey").onclick=e=>{e.preventDefault();const k=$("apiKey").value.trim();if(!k){toast("Introduce una API Key válida.");return}sessionStorage.setItem(apiKeyStore,k);$("settingsDialog").close();toast("Clave guardada en esta sesión.")};
-  $("newProject").onclick=()=>{ $("prompt").value="";uploadedFiles=[];renderFiles();$("resultPanel").classList.add("hidden");generated=null;generatedBlob=null;toast("Nuevo proyecto listo.")};
+  $("newProject").onclick=()=>{if(requestController){requestController.abort();requestController=null}$("prompt").value="";uploadedFiles=[];renderFiles();$("resultPanel").classList.add("hidden");generated=null;generatedBlob=null;$("downloadBtn").disabled=true;setBusy(false);toast("Nuevo proyecto listo.")};
   $("clearPrompt").onclick=()=>{$("prompt").value="";uploadedFiles=[];renderFiles()};
   document.querySelectorAll(".format-card").forEach(b=>b.onclick=()=>{document.querySelectorAll(".format-card").forEach(x=>x.classList.remove("selected"));b.classList.add("selected");selectedFormat=b.dataset.format});
   document.querySelectorAll(".nav-item").forEach(b=>b.onclick=()=>showView(b.dataset.view));
   function showView(view){$("createView").classList.toggle("hidden",view!=="create");$("historyView").classList.toggle("hidden",view!=="history");$("pageTitle").textContent=view==="create"?"¿Qué vamos a crear hoy?":"Tus proyectos";if(view==="history")renderHistory()}
-  $("fileInput").addEventListener("change",async e=>{for(const file of e.target.files){try{const text=await extractFile(file);uploadedFiles.push({name:file.name,text:text.slice(0,30000)});toast("Archivo añadido: "+file.name)}catch(err){toast("No se pudo leer "+file.name+": "+err.message)}}renderFiles();e.target.value=""});
+  $("fileInput").addEventListener("change",async e=>{for(const file of e.target.files){try{if(file.size>20*1024*1024)throw new Error("el archivo supera el límite de 20 MB");if(uploadedFiles.length>=5)throw new Error("puedes adjuntar como máximo 5 archivos por proyecto");const text=await extractFile(file);uploadedFiles.push({name:file.name,text:text.slice(0,30000)});toast("Archivo añadido: "+file.name)}catch(err){toast("No se pudo leer "+file.name+": "+err.message)}}renderFiles();e.target.value=""});
   async function extractFile(file){
     const ext=file.name.split(".").pop().toLowerCase();
     if(ext==="txt"||ext==="md"||ext==="csv")return await file.text();
-    if(ext==="docx"){const ab=await file.arrayBuffer();const r=await mammoth.extractRawText({arrayBuffer:ab});return r.value}
-    if(ext==="pdf"){const ab=await file.arrayBuffer();const pdf=await pdfjsLib.getDocument({data:ab}).promise;let out="";for(let i=1;i<=pdf.numPages;i++){const page=await pdf.getPage(i);const content=await page.getTextContent();out+=content.items.map(x=>x.str).join(" ")+"\n"}return out||"[PDF sin texto extraíble. Puede requerir OCR.]"}
+    if(ext==="docx"){if(!window.mammoth)throw new Error("No se pudo cargar el lector DOCX. Comprueba tu conexión y recarga la aplicación.");const ab=await file.arrayBuffer();const r=await mammoth.extractRawText({arrayBuffer:ab});return r.value}
+    if(ext==="pdf"){if(!window.pdfjsLib)throw new Error("No se pudo cargar el lector PDF. Comprueba tu conexión y recarga la aplicación.");const ab=await file.arrayBuffer();const pdf=await pdfjsLib.getDocument({data:ab}).promise;let out="";for(let i=1;i<=pdf.numPages;i++){const page=await pdf.getPage(i);const content=await page.getTextContent();out+=content.items.map(x=>x.str).join(" ")+"\n"}return out||"[PDF sin texto extraíble. Puede requerir OCR.]"}
     throw new Error("Formato aún no compatible");
   }
   function renderFiles(){$("fileList").innerHTML=uploadedFiles.map(f=>`<span class="file-chip">▤ ${escapeHtml(f.name)}</span>`).join("");$("fileNames").textContent=uploadedFiles.length?uploadedFiles.length+" archivo(s) adjunto(s)":"PDF, DOCX, TXT, MD o CSV"}
   $("generateBtn").onclick=generate;
   async function generate(){
-    const prompt=$("prompt").value.trim();if(!prompt&&!uploadedFiles.length){toast("Escribe una instrucción o adjunta un archivo.");return}
-    const key=sessionStorage.getItem(apiKeyStore);if(!key){$("settingsDialog").showModal();toast("Primero configura tu API Key.");return}
+    const prompt=$("prompt").value.trim();
+    if(!prompt&&!uploadedFiles.length){toast("Escribe una instrucción o adjunta un archivo.");return}
+    const key=sessionStorage.getItem(apiKeyStore);
+    if(!key){$("settingsDialog").showModal();toast("Primero configura tu API Key.");return}
+    if(requestController){requestController.abort()}
+    requestController=new AbortController();
+    const controller=requestController;
+    let timedOut=false;
+    const timeoutId=setTimeout(()=>{timedOut=true;controller.abort()},120000);
     setBusy(true);
     try{
       const model=$("modelSelect").value;
@@ -37,23 +68,37 @@
       const schema=selectedFormat==="pptx"
         ? `Devuelve JSON válido con: {"title":"...","subtitle":"...","theme":"navy|light|teal|violet","slides":[{"title":"...","layout":"title|content|split|stat|process|quote","bullets":["..."],"notes":"...","visual":"descripción concreta de imagen/diagrama","takeaway":"idea clave opcional","stats":[{"value":"...","label":"..."}],"steps":["..."]}]}. Crea entre 5 y 15 diapositivas. Alterna layouts cuando aporte claridad. No inventes estadísticas; usa stats solo si existen en la fuente.`
         : selectedFormat==="xlsx"
-        ? `Devuelve JSON válido con: {"title":"...","sheets":[{"name":"...","headers":["..."],"rows":[["..."]]}]}. Incluye datos tabulares coherentes.`
-        : `Devuelve JSON válido para un documento profesional con esta estructura: {"title":"...","subtitle":"...","author":"...","date":"...","abstract":"...","keywords":["..."],"design":{"palette":"ocean|forest|indigo|plum|terracotta|slate|teal|sand","cover":"clinical|editorial|modern|minimal|report"},"sections":[{"heading":"...","level":1,"paragraphs":["..."],"bullets":["..."],"numbered":["..."],"callout":"...","table":{"headers":["..."],"rows":[["..."]]}}],"references":["..."]}. Reglas: desarrolla el contenido con profundidad adecuada a la petición; usa títulos jerárquicos y párrafos completos; utiliza listas solo cuando mejoren la lectura; incluye tablas únicamente cuando aporten valor; añade recuadros de idea clave cuando proceda; no inventes fuentes, autores, DOI, estadísticas ni citas. Si se proporciona una fuente, respeta su contenido y distingue claramente cualquier dato no disponible. Para PDF y Word, prioriza estructura editorial clara.`;
+        ? `Devuelve JSON válido con: {"title":"...","sheets":[{"name":"...","headers":["..."],"rows":[["..."]]}]}. Incluye datos tabulares coherentes y no inventes valores que no estén en la fuente.`
+        : `Devuelve JSON válido para un documento profesional con esta estructura: {"title":"...","subtitle":"...","author":"...","date":"...","abstract":"...","keywords":["..."],"design":{"palette":"ocean|forest|indigo|plum|terracotta|slate|teal|sand","cover":"clinical|editorial|modern|minimal|report"},"sections":[{"heading":"...","level":1,"paragraphs":["..."],"bullets":["..."],"numbered":["..."],"callout":"...","table":{"headers":["..."],"rows":[["..."]]}}],"references":["..."]}. Reglas: desarrolla el contenido con profundidad adecuada; usa títulos jerárquicos y párrafos completos; evita repeticiones; no inventes fuentes, autores, DOI, estadísticas ni citas. Si se proporciona una fuente, respeta su contenido y señala honestamente lo que no aparece. Para PDF y Word, prioriza estructura editorial clara.`;
       const docStyle=$("docStyleSelect")?.value||"auto";
-      const styleGuide=selectedFormat==="docx"||selectedFormat==="pdf"?` Estilo editorial solicitado: ${docStyle}. Si es automático, elige una paleta y una composición de portada adecuadas al tema, público y propósito; evita repetir siempre la misma combinación. Paletas permitidas: ocean, forest, indigo, plum, terracotta, slate, teal, sand. Portadas permitidas: clinical, editorial, modern, minimal, report. Devuelve esa elección en design. Si el usuario elige un estilo fijo, respeta su intención visual. Para académico/médico usa jerarquía formal y terminología precisa; para informes, síntesis ejecutiva y recomendaciones cuando proceda; para profesional, lenguaje claro; para minimalista, limpieza sin perder contenido.`:"";
-      const system=`Eres MEDBI Docz, un editor y redactor profesional. Antes de responder, planifica la estructura y revisa mentalmente el documento completo. Evita repeticiones: no repitas definiciones, argumentos, ejemplos, listas ni párrafos entre secciones; cada sección debe aportar información nueva. No uses frases de relleno ni reformules la misma idea para alargar el texto. Conserva todos los datos relevantes de los archivos adjuntos, respeta su sentido y no inventes datos, autores, DOI, estadísticas ni referencias. Si falta información, indícalo con honestidad. Ajusta la extensión a la petición y entrega un documento coherente, completo, claro y sin redundancias. Responde ÚNICAMENTE JSON válido, sin markdown ni explicaciones externas. ${schema}${styleGuide}`;
-      const res=await fetch("https://openrouter.ai/api/v1/chat/completions",{method:"POST",headers:{"Authorization":"Bearer "+key,"Content-Type":"application/json","HTTP-Referer":location.origin,"X-Title":"MEDBI Docz"},body:JSON.stringify({model,messages:[{role:"system",content:system},{role:"user",content:`INSTRUCCIÓN:\n${prompt||"Crea un documento claro y bien estructurado a partir del archivo."}\n\nCONTENIDO ADJUNTO:\n${source.slice(0,45000)}`}],temperature:.4})});
-      const data=await res.json();if(!res.ok)throw new Error(data.error?.message||"Error de OpenRouter ("+res.status+")");
-      let raw=data.choices?.[0]?.message?.content;if(!raw)throw new Error("El modelo no devolvió contenido.");
-      raw=raw.replace(/^```(?:json)?/i,"").replace(/```$/,"").trim();
-      const parsed=JSON.parse(raw);
-      generated=parsed;generatedBlob=await buildFile(parsed,selectedFormat);
-      showPreview(parsed,selectedFormat);$("resultPanel").classList.remove("hidden");$("resultSummary").textContent=`${parsed.title||"Documento"} · ${selectedFormat.toUpperCase()} · generado con ${model}`;
-      saveHistory({title:parsed.title||"Proyecto sin título",format:selectedFormat,created:new Date().toISOString(),data:parsed});
+      const styleGuide=selectedFormat==="docx"||selectedFormat==="pdf"?` Estilo editorial solicitado: ${docStyle}. Si es automático, elige una paleta y composición adecuadas al tema. Paletas: ocean, forest, indigo, plum, terracotta, slate, teal, sand. Portadas: clinical, editorial, modern, minimal, report. Para académico/médico usa jerarquía formal y terminología precisa; para informes, síntesis ejecutiva cuando proceda; para profesional, lenguaje claro; para minimalista, limpieza sin perder contenido.`:"";
+      const system=`Eres MEDBI DOCZ AI, un editor y redactor profesional. Planifica el documento completo antes de responder. Cada sección debe aportar información nueva. No uses relleno ni repitas definiciones, argumentos, ejemplos o párrafos. Conserva los datos relevantes de los archivos adjuntos, respeta su sentido y no inventes datos, autores, DOI, estadísticas ni referencias. Si falta información, indícalo. Ajusta la extensión a la petición y entrega un documento coherente, completo y claro. Devuelve exclusivamente un objeto JSON válido, sin markdown, sin comentarios y sin texto antes o después. ${schema}${styleGuide}`;
+      const userContent=`INSTRUCCIÓN:\n${prompt||"Crea un documento claro y bien estructurado a partir del archivo."}\n\nCONTENIDO ADJUNTO:\n${source.slice(0,45000)}`;
+      const response=await fetch("https://openrouter.ai/api/v1/chat/completions",{
+        method:"POST",signal:controller.signal,
+        headers:{"Authorization":"Bearer "+key,"Content-Type":"application/json","HTTP-Referer":location.origin,"X-Title":"MEDBI DOCZ AI"},
+        body:JSON.stringify({model,messages:[{role:"system",content:system},{role:"user",content:userContent}],temperature:.35,max_tokens:selectedFormat==="pptx"?7000:6000})
+      });
+      let data;try{data=await response.json()}catch{throw new Error("El servicio de IA devolvió una respuesta ilegible.")}
+      if(!response.ok){const detail=data?.error?.message||data?.message||"";throw new Error(detail||`Error de OpenRouter (${response.status}). Comprueba el modelo y tu API Key.`)}
+      const choice=data.choices?.[0];
+      if(!choice)throw new Error("El servicio no devolvió una respuesta. Comprueba el modelo seleccionado.");
+      if(choice.finish_reason==="length")throw new Error("La respuesta se interrumpió por alcanzar el límite de salida. Pide un documento más breve o vuelve a intentarlo con otro modelo.");
+      const parsed=validateDocument(parseModelJson(choice.message?.content),selectedFormat);
+      generated=parsed;
+      generatedBlob=await buildFile(parsed,selectedFormat);
+      if(!(generatedBlob instanceof Blob)||!generatedBlob.size)throw new Error("No se pudo crear el archivo de salida. Intenta nuevamente.");
+      showPreview(parsed,selectedFormat);
+      $("resultPanel").classList.remove("hidden");
+      $("resultSummary").textContent=`${parsed.title} · ${selectedFormat.toUpperCase()} · ${model}`;
+      $("downloadBtn").disabled=false;
+      saveHistory({title:parsed.title,format:selectedFormat,created:new Date().toISOString(),data:parsed});
       toast("Documento generado correctamente.");
       $("resultPanel").scrollIntoView({behavior:"smooth",block:"start"});
-    }catch(err){console.error(err);toast(err.message||"No se pudo generar el documento.");}
-    finally{setBusy(false)}
+    }catch(err){
+      if(err.name==="AbortError")toast(timedOut?"La solicitud tardó demasiado. Intenta con un documento más breve o un modelo distinto.":"Generación cancelada.");
+      else{console.error(err);toast(err.message||"No se pudo generar el documento.")}
+    }finally{clearTimeout(timeoutId);if(requestController===controller)requestController=null;setBusy(false)}
   }
 
   function resolveDocumentDesign(data){
@@ -253,8 +298,15 @@
     }
     $("preview").innerHTML=html;
   }
-  $("downloadBtn").onclick=()=>{if(!generatedBlob)return;const ext=selectedFormat;const url=URL.createObjectURL(generatedBlob);const a=document.createElement("a");a.href=url;a.download=(generated?.title||"medbi-docz").replace(/[^\w\-]+/g,"_")+"."+ext;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
-  function saveHistory(item){let arr=JSON.parse(localStorage.getItem("medbi_docz_history")||"[]");arr.unshift(item);localStorage.setItem("medbi_docz_history",JSON.stringify(arr.slice(0,30)))}
-  function renderHistory(){const arr=JSON.parse(localStorage.getItem("medbi_docz_history")||"[]");$("historyList").innerHTML=arr.length?arr.map((x,i)=>`<div class="history-item"><div><b>${escapeHtml(x.title)}</b><small>${x.format.toUpperCase()} · ${new Date(x.created).toLocaleString()}</small></div><button data-open="${i}">Ver contenido</button></div>`).join(""):"<p class='muted'>Todavía no hay proyectos guardados en este navegador.</p>";$("historyList").querySelectorAll("[data-open]").forEach(b=>b.onclick=()=>{const x=arr[Number(b.dataset.open)];selectedFormat=x.format;generated=x.data;showView("create");showPreview(x.data,x.format);$("resultPanel").classList.remove("hidden");generatedBlob=null;$("resultSummary").textContent="Proyecto recuperado. Para descargarlo, vuelve a generarlo."})}
-  $("clearHistory").onclick=()=>{localStorage.removeItem("medbi_docz_history");renderHistory();toast("Historial local borrado.")};
+  $("downloadBtn").onclick=()=>{if(!generatedBlob){toast("Este projeto foi recuperado do histórico. Gere-o novamente para exportar.");return}const ext=selectedFormat;const url=URL.createObjectURL(generatedBlob);const a=document.createElement("a");a.href=url;a.download=(generated?.title||"medbi-docz").replace(/[^\w\-]+/g,"_")+"."+ext;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500)};
+  function saveHistory(item){
+    try{const arr=safeRead("medbi_docz_history",[]);arr.unshift(item);localStorage.setItem("medbi_docz_history",JSON.stringify(arr.slice(0,20)));return true}
+    catch(error){console.warn("No se pudo guardar el historial local:",error);toast("Documento creado, pero el historial no pudo guardarse por falta de espacio.");return false}
+  }
+  function renderHistory(){
+    const arr=safeRead("medbi_docz_history",[]);
+    $("historyList").innerHTML=arr.length?arr.map((x,i)=>`<div class="history-item"><div><b>${escapeHtml(x.title)}</b><small>${escapeHtml(String(x.format||"").toUpperCase())} · ${new Date(x.created).toLocaleString()}</small></div><button data-open="${i}">Ver contenido</button></div>`).join(""):"<p class='muted'>Todavía no hay proyectos guardados en este navegador.</p>";
+    $("historyList").querySelectorAll("[data-open]").forEach(b=>b.onclick=()=>{const x=arr[Number(b.dataset.open)];if(!x)return;selectedFormat=x.format;generated=x.data;showView("create");showPreview(x.data,x.format);$("resultPanel").classList.remove("hidden");generatedBlob=null;$("downloadBtn").disabled=true;$("resultSummary").textContent="Proyecto recuperado. Para descargarlo, vuelve a generarlo."});
+  }
+  $("clearHistory").onclick=()=>{try{localStorage.removeItem("medbi_docz_history")}catch{}renderHistory();toast("Historial local borrado.")};
 })();

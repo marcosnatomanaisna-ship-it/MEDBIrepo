@@ -1,40 +1,44 @@
-# MEDBI Docz v0.5.1 — Word & PDF Studio
+# MEDBI DOCZ AI — primeira etapa de estabilização
 
-Aplicación web estática para crear documentos estructurados con OpenRouter y exportarlos a Word (.docx) o PDF (.pdf).
+Este pacote contém o módulo de criação de documentos por IA, mantido separado do MEDBI DOCZ Office para permitir desenvolvimento e testes independentes.
 
-## Novedades v0.5.1
-- Instrucciones de generación reforzadas para reducir repeticiones, relleno y duplicación de ideas.
-- Esquema editorial compartido para Word y PDF: portada, subtítulo, autor, fecha, resumen, palabras clave, secciones, párrafos, listas, recuadros, tablas y referencias.
-- PDF rediseñado con portada, paletas por estilo, jerarquía tipográfica, tablas, listas, recuadros, encabezados y numeración de páginas.
-- Word mantiene portada, estilos jerárquicos, encabezado/pie, tablas editables, listas y recuadros destacados.
-- Estilos disponibles: académico/medicina, informe profesional, moderno y minimalista.
+## Conteúdo
 
-## Publicación en Vercel
-Es un sitio estático. En Vercel usa Framework Preset `Other`, Root Directory `Medbi Docz`, y deja Build Command, Output Directory e Install Command vacíos.
+- `index.html` — interface do criador.
+- `styles.css` — estilos próprios do criador (não usar o `styles.css` do editor React).
+- `app.js` — geração por OpenRouter, leitura de anexos, pré-visualização, exportação e histórico local.
 
-## Configuración de IA
-El usuario introduce su propia clave OpenRouter en la aplicación. En esta versión estática se guarda en `sessionStorage` durante la sesión del navegador. No pongas una clave compartida en el repositorio ni en el código. Para un servicio público multiusuario, implementa un backend/proxy seguro con secretos del lado servidor, autenticación, límites de uso y controles de abuso.
+## Como testar
 
-## Límites conocidos
-- La extracción de PDF solo lee texto seleccionable; los PDF escaneados requieren OCR.
-- No se garantiza fidelidad de maquetación al convertir archivos; el contenido se reorganiza y se vuelve a diseñar.
-- Los modelos y cuotas gratuitas de OpenRouter pueden cambiar.
-- PDF usa las fuentes estándar integradas de jsPDF; para tipografías Unicode completas sería necesario incrustar fuentes TTF.
-- La generación y exportación deben probarse en los navegadores/dispositivos de destino antes de producción.
+1. Extraia a pasta.
+2. Abra um terminal dentro dela.
+3. Execute `python -m http.server 8080`.
+4. Abra `http://localhost:8080` no navegador.
+5. Em **Configurar IA**, introduza a sua própria chave OpenRouter.
+6. Escreva uma instrução, escolha o formato e gere o documento.
 
-## Archivos
-- `index.html` — interfaz y dependencias CDN.
-- `styles.css` — diseño adaptable.
-- `app.js` — generación IA, lectura de archivos, vista previa y exportación.
+A aplicação precisa de ligação à Internet para consultar a OpenRouter e carregar as bibliotecas externas de leitura/exportação.
 
+## Melhorias incluídas nesta etapa
 
-## v0.5.1 — Diseño dinámico y marca discreta
+- Leitura mais tolerante do JSON devolvido pelo modelo, inclusive quando vem acompanhado de blocos Markdown ou texto exterior.
+- Mensagem específica para respostas truncadas pelo limite de tokens.
+- Validação mínima da estrutura antes de criar DOCX, PDF, PPTX ou XLSX.
+- Limite de 120 segundos para uma solicitação à IA.
+- Mensagens mais claras para erros HTTP, modelos indisponíveis e bibliotecas de leitura ausentes.
+- Verificação de anexos até 20 MB e máximo de 5 ficheiros por projeto.
+- Histórico local com tratamento de erros de armazenamento e limite de 20 projetos.
+- Botão de download desativado para projetos recuperados do histórico até serem novamente gerados.
 
-- El modo automático adapta paleta y portada al tema del documento.
-- Paletas disponibles: ocean, forest, indigo, plum, terracotta, slate, teal y sand.
-- Composiciones de portada: clinical, editorial, modern, minimal y report.
-- El diseño elegido se comparte entre las exportaciones DOCX y PDF.
-- Marca discreta `BY MEDBI` en la esquina inferior izquierda de cada página, en tamaño muy pequeño y tono gris claro.
-- Se mantienen estilos manuales para quien prefiera controlar la apariencia.
+## Limitações conhecidas — ainda não é versão final
 
-Para actualizar Vercel, sustituye los archivos de la carpeta del proyecto en GitHub y realiza un commit.
+- A chave OpenRouter é introduzida pelo utilizador e fica apenas em `sessionStorage`; não existe ainda backend próprio seguro.
+- A leitura de PDF extrai texto digital; PDF digitalizado pode precisar de OCR.
+- As bibliotecas são carregadas por CDN; portanto, o módulo ainda não é totalmente offline.
+- O histórico fica no armazenamento local do navegador e não sincroniza entre dispositivos.
+- A geração de apresentações e folhas de cálculo ainda precisa de testes funcionais e aperfeiçoamento de layouts, fórmulas e conteúdo.
+- A integração com o MEDBI DOCZ Office ainda não foi feita. O formato de intercâmbio será definido numa etapa posterior.
+
+## Segurança
+
+Nunca coloque uma chave API partilhada no código público. Antes de publicar a versão multiutilizador, a chamada à OpenRouter deve passar por um backend protegido por variável de ambiente, autenticação, limites de utilização e controlo de custos.
